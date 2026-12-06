@@ -1,0 +1,163 @@
+/* 按钮与输入控件。
+ * 基础选择器用 :where() 保持零特异性，组件内的输入框、按钮可以直接覆盖。 */
+
+/* ---------- 按钮 ---------- */
+button,
+.btn,
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+button:hover:not(:disabled),
+.btn:hover {
+  border-color: var(--muted);
+  text-decoration: none;
+}
+.primary,
+a.primary {
+  border-color: var(--pine);
+  background: var(--pine);
+  color: #fff;
+}
+.primary:hover:not(:disabled),
+a.primary:hover {
+  border-color: var(--deep);
+  background: var(--deep);
+  color: #fff;
+  text-decoration: none;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+button.danger {
+  color: var(--danger);
+}
+button.danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-tint);
+}
+.quiet {
+  background: transparent;
+}
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pine);
+}
+.link-button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+/* ---------- 输入框、下拉框、多行文本 ---------- */
+input:where(
+    :not([type="checkbox"], [type="radio"], [type="range"], [type="file"])
+  ),
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  line-height: 20px;
+}
+textarea {
+  min-height: 88px;
+  padding: 8px 10px;
+  line-height: 1.6;
+  resize: vertical;
+}
+select {
+  padding-right: 30px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2366706a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  text-overflow: ellipsis;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+:where(input, select, textarea):focus {
+  outline: none;
+  border-color: var(--pine);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+:where(input, select, textarea):disabled {
+  background-color: var(--surface-2);
+  color: var(--muted);
+}
+input[type="checkbox"],
+input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--pine);
+  vertical-align: middle;
+}
+
+/* 开关：<label class="switch"><input type="checkbox"><span></span>文字</label> */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.switch > span {
+  flex: none;
+  width: 32px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background-color 0.12s;
+}
+.switch > span::after {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.12s;
+}
+.switch input:checked + span {
+  background: var(--pine);
+}
+.switch input:checked + span::after {
+  transform: translateX(14px);
+}
+.switch input:focus-visible + span {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}

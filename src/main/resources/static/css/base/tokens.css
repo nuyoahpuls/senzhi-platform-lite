@@ -1,0 +1,47 @@
+/* 设计变量：颜色、圆角、字体。其他文件只引用变量，不直接写主色。 */
+:root {
+  /* 主色（松绿） */
+  --pine: #1f5c45;
+  --deep: #174834;
+  --leaf: #2f6b52;
+  --moss: #edf3ef;
+  --ring: rgba(31, 92, 69, 0.16);
+
+  /* 文字与线条 */
+  --ink: #1a211d;
+  --ink-2: #48524c;
+  --muted: #66706a;
+  --faint: #9aa29d;
+  --line: #e0e4e1;
+  --line-strong: #c9cfcb;
+
+  /* 背景 */
+  --paper: #f4f5f3;
+  --surface: #fff;
+  --surface-2: #f8f9f8;
+
+  /* 状态色 */
+  --ok: #1f7a55;
+  --run: #2f6fa3;
+  --gold: #a8620a;
+  --warn-ink: #7d4a06;
+  --warn-tint: #fbf5ea;
+  --warn-line: #ecdcbc;
+  --danger: #b3261e;
+  --danger-tint: #fcf2f1;
+  --danger-line: #f0cdc9;
+
+  /* 形状 */
+  --radius: 6px;
+  --radius-lg: 8px;
+  --header-h: 60px;
+  --rail-w: 208px;
+
+  /* 字体：中文界面统一用无衬线；学名斜体用 Georgia */
+  --sans:
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei",
+    "Noto Sans CJK SC", "Source Han Sans SC", system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --latin: Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+}

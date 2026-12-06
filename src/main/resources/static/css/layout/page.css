@@ -1,0 +1,280 @@
+/* 页面骨架：内容区、页头、区块、面板、站点页脚与移动端底部导航。 */
+.portalframe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1600px;
+  min-height: calc(100vh - var(--header-h) - 1px);
+  margin: auto;
+}
+[data-layout="work"] .portalframe,
+[data-layout="atlas"] .portalframe {
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+}
+.stage {
+  min-width: 0;
+}
+.inside {
+  max-width: 1440px;
+  margin: auto;
+  padding: 28px clamp(16px, 3vw, 40px) 56px;
+}
+.inside:focus {
+  outline: none;
+}
+
+/* 页头：标题 + 说明 + 右侧操作 */
+.pagehead,
+.sectionhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 14px;
+}
+.pagehead {
+  align-items: flex-end;
+  margin-bottom: 20px;
+}
+.pagehead h1,
+.detail h1 {
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1.4;
+}
+.pagehead p,
+.intro {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pagehead .actions {
+  flex: none;
+  margin: 0;
+}
+.sectionhead h2 {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.sectionhead a {
+  font-size: 13px;
+}
+.sectionhead .icon {
+  margin-right: 4px;
+}
+.section {
+  margin-top: 32px;
+}
+
+/* 面板与容器 */
+.panel,
+.paper,
+.detail,
+.formbox,
+.taxonomy {
+  min-width: 0;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.paper {
+  max-width: 860px;
+  margin: 32px auto;
+}
+.paper form {
+  display: grid;
+  gap: 14px;
+}
+.paper .line {
+  display: block;
+}
+.panel h2,
+.formbox h2,
+.detail h2,
+.taxonomy h2 {
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+.panel .sectionhead h2 {
+  margin: 0;
+}
+.formbox h3,
+.panel h3 {
+  margin: 20px 0 8px;
+  font-size: 14px;
+}
+.panels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* 列表行：标题 + 右侧信息 */
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.line:first-child,
+.sectionhead + .line {
+  border-top: 0;
+}
+.line a {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.line a:hover {
+  color: var(--pine);
+}
+
+/* 通用行内布局 */
+.toolbar,
+.actions,
+.filters,
+.pager,
+.tagrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.actions {
+  margin: 16px 0;
+}
+.loading {
+  padding: 48px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+.foot {
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* 站点页脚（首页） */
+.sitefoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 40px;
+  padding: 20px 0 4px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.sitefoot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.sitefoot a {
+  color: var(--ink-2);
+}
+.sitefoot a:hover {
+  color: var(--pine);
+}
+
+/* 移动端底部导航 */
+.bottomnav,
+.mobileOnly {
+  display: none;
+}
+
+@media (max-width: 1120px) {
+  .inside {
+    padding: 24px 20px 48px;
+  }
+  .panels {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 800px) {
+  [data-layout="work"] .portalframe,
+  [data-layout="atlas"] .portalframe {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inside {
+    padding: 16px 14px 84px;
+  }
+  .pagehead {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+  .pagehead h1 {
+    font-size: 20px;
+  }
+  .section {
+    margin-top: 24px;
+  }
+  .paper {
+    margin: 12px;
+  }
+  .panel,
+  .detail,
+  .formbox {
+    padding: 16px;
+  }
+  .panels {
+    grid-template-columns: 1fr;
+  }
+  .mobileOnly {
+    display: inline-flex;
+  }
+  .utility {
+    display: none;
+  }
+  .bottomnav {
+    position: fixed;
+    z-index: 8;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-around;
+    padding: 6px 0 max(6px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.96);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .bottomnav a {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-width: 56px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .bottomnav a:hover {
+    text-decoration: none;
+  }
+  .bottomnav a.active {
+    color: var(--pine);
+    font-weight: 600;
+  }
+  .bottomnav svg {
+    width: 22px;
+    height: 22px;
+  }
+  .sitefoot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 540px) {
+  .pager {
+    align-items: flex-start;
+  }
+}

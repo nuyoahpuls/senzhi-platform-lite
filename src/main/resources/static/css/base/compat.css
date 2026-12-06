@@ -1,0 +1,31 @@
+/* 旧版 Android WebView（Android 11 自带）不支持 inset 简写与 flex gap，这里补间距。 */
+@supports not (inset: 0) {
+  .globalnav a + a {
+    margin-left: 4px;
+  }
+  .portal-brand > span + span,
+  .account > * + * {
+    margin-left: 8px;
+  }
+  .actions > * {
+    margin-right: 6px;
+    margin-bottom: 4px;
+  }
+  .count-photo [data-boxes],
+  .hero figure > img,
+  .hero figure::after,
+  .auth-visual img {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+  @media (max-width: 540px) {
+    .hero figure {
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 12%;
+    }
+  }
+}

@@ -1,0 +1,268 @@
+/* 顶栏：品牌 · 主导航 · 账户区，桌面端一行排布，窄屏主导航换到第二行横向滚动。
+ * 结构见 navigation.js 的 renderNavigation()。 */
+#mast {
+  position: relative;
+  z-index: 20;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.mast-inner {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  max-width: 1600px;
+  height: var(--header-h);
+  margin: auto;
+  padding: 0 clamp(16px, 3vw, 40px);
+}
+
+/* 品牌 */
+.portal-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+}
+.portal-brand:hover {
+  text-decoration: none;
+}
+.portal-brand .mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius);
+  background: var(--pine);
+  color: #fff;
+}
+.portal-brand .mark svg {
+  width: 20px;
+  height: 20px;
+}
+.portal-brand strong {
+  display: block;
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+}
+.portal-brand small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+/* 主导航 */
+.globalnav {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+}
+.globalnav > div {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.globalnav > div::-webkit-scrollbar {
+  display: none;
+}
+.globalnav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  color: var(--ink-2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.globalnav a:hover {
+  color: var(--pine);
+  text-decoration: none;
+}
+.globalnav a.active {
+  color: var(--pine);
+}
+.globalnav a.active::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--pine);
+}
+
+/* 账户区 */
+.account {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.account a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+}
+.account a:hover {
+  color: var(--pine);
+  text-decoration: none;
+}
+.account .btn,
+.account .primary {
+  padding: 5px 14px;
+}
+.account .primary,
+.account .primary:hover {
+  color: #fff;
+}
+.account svg {
+  width: 18px;
+  height: 18px;
+}
+.account .desklink,
+.account .icon-link {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+}
+.account .desklink:hover,
+.account .icon-link:hover {
+  background: var(--surface-2);
+}
+.account .notice-bell {
+  position: relative;
+  min-width: 38px;
+  justify-content: center;
+}
+.unread-badge {
+  position: absolute;
+  right: -2px;
+  top: -3px;
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: #b3261e;
+  color: white;
+  font: 600 11px/17px system-ui, sans-serif;
+  text-align: center;
+}
+.unread-badge[hidden] { display: none; }
+.account-link {
+  height: 34px;
+  padding: 0 10px 0 4px;
+  border-radius: var(--radius);
+}
+.account-link:hover {
+  background: var(--surface-2);
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--moss);
+  color: var(--pine);
+  font-size: 12px;
+  font-weight: 600;
+}
+.account-name {
+  max-width: 9em;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account .identity-role {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.header-exit {
+  padding: 5px 10px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+.header-exit:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+@media (max-width: 1180px) {
+  .portal-brand small,
+  .account .identity-role {
+    display: none;
+  }
+  .mast-inner {
+    gap: 16px;
+  }
+  .globalnav a {
+    padding: 0 9px;
+  }
+  .globalnav a.active::after {
+    left: 9px;
+    right: 9px;
+  }
+}
+@media (max-width: 960px) {
+  .mast-inner {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 0 12px;
+    padding-top: 10px;
+  }
+  .portal-brand,
+  .account {
+    height: 40px;
+    margin-bottom: 8px;
+  }
+  .globalnav {
+    order: 3;
+    flex-basis: 100%;
+    height: 42px;
+    margin: 0 calc(-1 * clamp(16px, 3vw, 40px));
+    padding: 0 calc(clamp(16px, 3vw, 40px) - 9px);
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 800px) {
+  .portal-brand .mark {
+    width: 30px;
+    height: 30px;
+  }
+  .portal-brand strong {
+    font-size: 16px;
+  }
+  .account .desklink,
+  .header-exit {
+    display: none;
+  }
+  .account-name {
+    max-width: 6em;
+  }
+}
+@media (max-width: 480px) {
+  .mast-inner,
+  .globalnav {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .globalnav {
+    margin: 0 -14px;
+    padding: 0 5px;
+  }
+  .globalnav a {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+}

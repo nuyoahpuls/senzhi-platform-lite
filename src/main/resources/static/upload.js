@@ -1,0 +1,121 @@
+import * as U from "./ui.js";
+const { toast } = U;
+export function uploader(
+  host,
+  {
+    onFiles = null,
+    multiple = false,
+    accept = "image/jpeg,image/png,audio/wav,audio/mpeg",
+    existing = [],
+    compact = false,
+  } = {},
+) {
+  const ids = existing.filter(Boolean).slice(),
+    pending = new Set(),
+    names = new Map();
+  let preset = false;
+  host.innerHTML =
+    '<label class="field' +
+    (compact ? " file-picker-hidden" : "") +
+    '"><span>' +
+    (accept.startsWith("image/") && !accept.includes("audio/")
+      ? "选择图像 · JPEG / PNG"
+      : !accept.includes("image/")
+        ? "选择音频 · WAV / MP3"
+        : "附件 · JPEG / PNG / WAV / MP3") +
+    '，单个不超过 12 MiB</span><input type="file" accept="' +
+    accept +
+    '" ' +
+    (multiple ? "multiple" : "") +
+    "></label><div data-upload-list></div>";
+  const list = host.querySelector("[data-upload-list]");
+  function draw() {
+    list.innerHTML = ids
+      .map(
+        (id) =>
+          '<span class="tag">' +
+          U.html(names.get(id) || "附件 #" + id) +
+          ' <button type="button" data-drop="' +
+          id +
+          '">移除</button></span>',
+      )
+      .join(" ");
+    if (onFiles) onFiles(ids.slice(), names);
+    list.querySelectorAll("[data-drop]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          ids.splice(ids.indexOf(+b.dataset.drop), 1);
+          draw();
+        }),
+    );
+  }
+  draw();
+  async function upload(f, replacePreset = false) {
+    if (f.size > 12 * 1024 * 1024) throw Error("文件超过 12 MiB");
+    const fd = new FormData();
+    fd.append("file", f);
+    const p = document.createElement("div");
+    p.textContent = "正在上传 " + f.name + "…";
+    host.append(p);
+    try {
+      let id = await new Promise((resolve, reject) => {
+        const x = new XMLHttpRequest();
+        x.open("POST", "/api/upload");
+        x.setRequestHeader("X-Senzhi", "1");
+        x.upload.onprogress = (e) => {
+          if (e.lengthComputable)
+            p.textContent =
+              f.name + " · " + Math.round((e.loaded / e.total) * 100) + "%";
+        };
+        x.onload = () => {
+          let body;
+          try {
+            body = JSON.parse(x.responseText);
+          } catch (e) {
+            body = {};
+          }
+          if (x.status >= 200 && x.status < 300) resolve(body.id);
+          else reject(Error(body.error || "上传失败，请重新选择文件补传"));
+        };
+        x.onerror = () => reject(Error("网络中断，重新选择文件即可补传"));
+        x.send(fd);
+      });
+      if (!multiple || (replacePreset && preset)) ids.length = 0;
+      preset = false;
+      names.set(id, f.name);
+      if (!ids.includes(id)) ids.push(id);
+      draw();
+    } finally {
+      p.remove();
+    }
+  }
+  host.querySelector("input").onchange = async (e) => {
+    for (const f of e.target.files) {
+      let promise = upload(f, true);
+      pending.add(promise);
+      try {
+        await promise;
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        pending.delete(promise);
+      }
+    }
+    e.target.value = "";
+  };
+  return {
+    upload,
+    choose: () => host.querySelector("input[type=file]").click(),
+    get: () => {
+      if (pending.size) throw Error("请等待文件上传完成");
+      return ids.slice();
+    },
+    set(id, name) {
+      preset = Boolean(id);
+      if (name) names.set(+id, name);
+      ids.length = 0;
+      if (id) ids.push(+id);
+      draw();
+    },
+  };
+}

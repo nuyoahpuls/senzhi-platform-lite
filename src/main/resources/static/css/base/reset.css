@@ -1,0 +1,103 @@
+/* 元素基础样式与排版 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  font: 14px/1.6 var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+  line-height: 1.4;
+}
+strong,
+b {
+  font-weight: 600;
+}
+small {
+  color: var(--muted);
+}
+a {
+  color: var(--pine);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+audio {
+  max-width: 100%;
+}
+.hidden,
+[hidden] {
+  display: none !important;
+}
+.muted,
+.meta {
+  color: var(--muted);
+}
+.meta,
+.crumb,
+.mini {
+  font-size: 13px;
+}
+.latin {
+  font: italic 0.95em var(--latin);
+  color: var(--muted);
+}
+.danger {
+  color: var(--danger);
+}
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.18em;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.skip {
+  position: absolute;
+  left: -1000px;
+}
+.skip:focus {
+  left: 12px;
+  top: 12px;
+  z-index: 40;
+  padding: 8px 14px;
+  border: 1px solid var(--pine);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}

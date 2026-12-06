@@ -1,0 +1,199 @@
+/* 卡片类组件：功能入口、物种卡片、统计数字。首页、工作台和概览共用。 */
+
+/* 功能入口：<a class="entry"><i>图标</i><span><b>标题</b><small>说明</small></span></a> */
+.entrygrid,
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color 0.12s;
+}
+.entry:hover {
+  border-color: var(--pine);
+  text-decoration: none;
+}
+.entry i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--moss);
+  color: var(--pine);
+  font-style: normal;
+}
+.entry .icon {
+  width: 20px;
+  height: 20px;
+}
+.entry > span {
+  min-width: 0;
+}
+.entry b {
+  display: block;
+  font-size: 15px;
+}
+.entry small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* 紧凑入口（工作台） */
+.entrygrid.compact {
+  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+  gap: 10px;
+}
+.entrygrid.compact .entry {
+  gap: 10px;
+  padding: 12px 14px;
+}
+.entrygrid.compact .entry i {
+  width: 32px;
+  height: 32px;
+}
+.entrygrid.compact .entry .icon {
+  width: 17px;
+  height: 17px;
+}
+.entrygrid.compact .entry b {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* 物种卡片 */
+.species-card {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color 0.12s;
+}
+.species-card:hover {
+  border-color: var(--pine);
+  text-decoration: none;
+}
+.species-card img {
+  display: block;
+  width: 100%;
+  height: clamp(120px, 12.5vw, 180px);
+  object-fit: cover;
+  background: var(--surface-2);
+}
+.species-card div {
+  padding: 10px 14px 12px;
+}
+.species-card strong {
+  display: block;
+  font-size: 15px;
+}
+
+/* 统计数字条 */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.metric {
+  min-width: 0;
+  padding: 14px 20px;
+  border-left: 1px solid var(--line);
+}
+.metric:first-child {
+  border-left: 0;
+}
+.metric b {
+  display: block;
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.metric span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 1120px) {
+  .entry {
+    gap: 10px;
+    padding: 14px 12px;
+  }
+}
+@media (max-width: 800px) {
+  .entrygrid,
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .entrygrid.compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metric {
+    padding: 12px;
+  }
+  .metric b {
+    font-size: 18px;
+  }
+  .metric span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 540px) {
+  .entrygrid,
+  .cards {
+    gap: 8px;
+  }
+  .entry {
+    padding: 12px 10px;
+  }
+  .entry i {
+    width: 34px;
+    height: 34px;
+  }
+  .entry b {
+    font-size: 14px;
+  }
+  .entry small {
+    font-size: 12px;
+  }
+  .species-card img {
+    height: 112px;
+  }
+  .species-card div {
+    padding: 8px 10px;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .metric:nth-child(3) {
+    border-left: 0;
+  }
+  .metric:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .metrics.narrow {
+    grid-template-columns: 1fr;
+  }
+  .metrics.narrow .metric {
+    padding: 8px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

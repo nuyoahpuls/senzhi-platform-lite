@@ -1,0 +1,36 @@
+# Local configuration, credentials and IDE files
+.env
+.env.*
+*.pass
+*.pem
+*.p12
+*.jks
+*.keystore
+local.properties
+.idea/
+.vscode/
+*.iml
+.local/
+.runtime/
+# Local content, uploads, downloaded archives and model weights
+/data/
+/database/
+/datasets/
+/models/
+/training/
+*.mv.db
+*.trace.db
+*.zip
+*.gguf
+*.onnx
+*.safetensors
+# Build output
+target/
+build/
+.gradle/
+*.class
+*.apk
+*.war
+__pycache__/
+*.pyc
+*.log
