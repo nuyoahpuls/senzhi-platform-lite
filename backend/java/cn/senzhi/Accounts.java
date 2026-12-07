@@ -184,11 +184,6 @@ public class Accounts {
     var row = db.queryForList("select role,unit_id,active from app_user where id=?", id);
     if (row.isEmpty()) throw Problem.missing();
     var old = row.get(0);
-    if (v.containsKey("expectedRole")
-        && (!Objects.equals(v.str("expectedRole"), old.get("role"))
-            || !Objects.equals(v.id("expectedUnit"), old.get("unit_id"))
-            || !Objects.equals(v.flag("expectedActive"), old.get("active"))))
-      throw Problem.conflict("此账号的授权已改变，请刷新后重新确认");
     String before = (String) old.get("role"),
         role = v.str("role").isEmpty() ? before : v.str("role");
     boolean active = v.containsKey("active") ? v.flag("active") : (boolean) old.get("active");

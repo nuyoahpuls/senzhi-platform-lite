@@ -154,38 +154,27 @@ public class Reports {
     return species;
   }
 
+  private long count(String query, Values p) {
+    Long value = sql.queryForObject(query, p, Long.class);
+    return value == null ? 0L : value;
+  }
+
   private Values samplePage(Values v, Values p, String w, String species, long n) {
     int size = v.integer("size", 8, 1, 100);
-    int page =
-        Math.min(v.integer("page", 1, 1, 1000000), Math.max(1, (int) ((n + size - 1) / size)));
+    int page = Math.min(v.integer("page", 1, 1, 1000000), Math.max(1, (int) ((n + size - 1) / size)));
     p.put("size", size);
     p.put("offset", (page - 1) * size);
-    String media =
-        "(select count(distinct i.id) from item i where i.kind='sample' and i.species_id=s.id and"
-            + " i.category=";
-    var detail =
-        sql.queryForList(
-            "select s.id,s.title,s.category,"
-                + media
-                + "'图像'"
-                + w
-                + ") images,"
-                + media
-                + "'音频'"
-                + w
-                + ") sounds"
-                + species
-                + " order by case when s.asset_id is null then 1 else 0 end,s.id limit :size offset"
-                + " :offset",
-            p);
+    String media = "(select count(distinct i.id) from item i where i.kind='sample' and i.species_id=s.id and i.category=";
+    var detail = sql.queryForList(
+        "select s.id,s.title,s.category," + media + "'图像'" + w + ") images," + media + "'音频'" + w + ") sounds"
+            + species + " order by case when s.asset_id is null then 1 else 0 end,s.id limit :size offset :offset", p);
     return Values.of("rows", detail, "total", n, "size", size, "page", page);
   }
 
   Values overviewSamples(Actor a, Values v) {
     Values p = overviewFilters(a, v);
     String w = where(p, "i", true), species = speciesScope(p, w);
-    long total = sql.queryForObject("select count(*)" + species, p, Long.class);
-    return samplePage(v, p, w, species, total);
+    return samplePage(v, p, w, species, count("select count(*)" + species, p));
   }
 
   Values overview(Actor a, Values v) {
@@ -197,14 +186,8 @@ public class Reports {
     if (p.containsKey("unitId")) area += " and i.unit_id=:unitId";
     if (p.containsKey("areaId")) area += " and i.id=:areaId";
     if (scoped && (p.containsKey("since") || p.containsKey("until") || p.containsKey("groupName")))
-      area +=
-          " and exists(select 1 from item z where z.kind in ('task','sample','observation') and"
-              + " z.area_id=i.id"
-              + where(p, "z", true)
-              + ")";
-    var areas =
-        sql.queryForList(
-            "select i.id,i.title,cast(i.attrs as varchar) attrs" + area + " order by i.id", p);
+      area += " and exists(select 1 from item z where z.kind in ('task','sample','observation') and z.area_id=i.id" + where(p, "z", true) + ")";
+    var areas = sql.queryForList("select i.id,i.title,cast(i.attrs as varchar) attrs" + area + " order by i.id", p);
     for (var ar : areas) {
       long id = ((Number) ar.get("id")).longValue();
       Values d = Values.parse(ar.remove("attrs").toString());
@@ -213,117 +196,39 @@ public class Reports {
       ar.put("lat", d.get("latitude"));
       Values local = new Values(p);
       local.put("mapArea", id);
-      ar.put(
-          "observations",
-          sql.queryForObject(
-              "select count(distinct i.id) from item i where i.kind='observation' and"
-                  + " i.area_id=:mapArea"
-                  + w,
-              local,
-              Long.class));
+      ar.put("observations", count("select count(distinct i.id) from item i where i.kind='observation' and i.area_id=:mapArea" + w, local));
     }
-    var groups =
-        sql.queryForList(
-            "select s.category label,count(distinct s.id) amount"
-                + species
-                + " group by s.category",
-            p);
-    var statuses =
-        sql.queryForList(
-            "select i.state label,count(distinct i.id) amount from item i where i.kind='task'"
-                + w
-                + " group by i.state",
-            p);
+    var groups = sql.queryForList("select s.category label,count(distinct s.id) amount" + species + " group by s.category", p);
+    var statuses = sql.queryForList("select i.state label,count(distinct i.id) amount from item i where i.kind='task'" + w + " group by i.state", p);
     var totals = new LinkedHashMap<String, Object>();
-    totals.put(
-        "species", sql.queryForObject("select count(distinct s.id)" + species, p, Long.class));
+    totals.put("species", count("select count(distinct s.id)" + species, p));
     totals.put("areas", areas.size());
     for (String k : List.of("observation", "sample", "task", "zone", "point"))
-      totals.put(
-          k,
-          sql.queryForObject(
-              "select count(distinct i.id) from item i where i.kind='"
-                  + k
-                  + "'"
-                  + (Set.of("zone", "point").contains(k) ? wt : w),
-              p,
-              Long.class));
-    totals.putAll(
-        sql.queryForMap(
-            "select count(distinct case when i.category='图像' then i.id end) images, count(distinct"
-                + " case when i.category='音频' then i.id end) sounds from item i where"
-                + " i.kind='sample'"
-                + w,
-            p));
-    totals.put(
-        "approved",
-        sql.queryForObject(
-            "select count(distinct i.id) from item i where i.kind='observation' and i.state='已通过'"
-                + w,
-            p,
-            Long.class));
-    totals.put(
-        "routes",
-        sql.queryForObject(
-            "select count(distinct i.id) from item i where i.kind='task' and i.category='无人机巡查'"
-                + w,
-            p,
-            Long.class));
-    String eligible =
-        " from item i where i.kind in"
-            + " ('task','observation','sample','question','post','review','expertApplication','suggestion','report')"
-            + w;
-    boolean activityFilter =
-        List.of("areaId", "groupName", "since", "until").stream().anyMatch(p::containsKey);
+      totals.put(k, count("select count(distinct i.id) from item i where i.kind='" + k + "'" + (Set.of("zone", "point").contains(k) ? wt : w), p));
+    totals.putAll(sql.queryForMap(
+        "select count(distinct case when i.category='图像' then i.id end) images,"
+            + " count(distinct case when i.category='音频' then i.id end) sounds from item i where i.kind='sample'" + w, p));
+    totals.put("approved", count("select count(distinct i.id) from item i where i.kind='observation' and i.state='已通过'" + w, p));
+    totals.put("routes", count("select count(distinct i.id) from item i where i.kind='task' and i.category='无人机巡查'" + w, p));
+    String eligible = " from item i where i.kind in ('task','observation','sample','question','post','review','expertApplication','suggestion','report')" + w;
+    boolean activityFilter = List.of("areaId", "groupName", "since", "until").stream().anyMatch(p::containsKey);
     String unitScope = p.containsKey("unitId") ? " and u.id=:unitId" : "";
     String userScope = p.containsKey("unitId") ? " and a.unit_id=:unitId" : "";
     if (activityFilter) {
       unitScope += " and exists(select 1" + eligible + " and i.unit_id=u.id)";
-      userScope +=
-          " and exists(select 1" + eligible + " and (i.owner_id=a.id or i.assignee_id=a.id))";
+      userScope += " and exists(select 1" + eligible + " and (i.owner_id=a.id or i.assignee_id=a.id))";
     }
-    totals.put(
-        "units",
-        sql.queryForObject(
-            "select count(*) from item u where u.kind='unit' and not u.deleted" + unitScope,
-            p,
-            Long.class));
-    totals.put(
-        "users",
-        sql.queryForObject(
-            "select count(*) from app_user a where a.active" + userScope, p, Long.class));
-    var activity =
-        sql.queryForMap(
-            "select count(case when i.kind='post' then 1 end) posts, count(case when"
-                + " i.kind='question' then 1 end) questions, count(case when (i.kind in"
-                + " ('post','expertApplication','suggestion','report','observation') and i.state in"
-                + " ('待审核','待复核','待处理')) or (i.kind='question' and i.state='待分配') or (i.kind='task'"
-                + " and i.state='待验收') then 1 end) pending"
-                + eligible,
-            p);
-    totals.putAll(activity);
+    totals.put("units", count("select count(*) from item u where u.kind='unit' and not u.deleted" + unitScope, p));
+    totals.put("users", count("select count(*) from app_user a where a.active" + userScope, p));
+    totals.putAll(sql.queryForMap(
+        "select count(case when i.kind='post' then 1 end) posts,"
+            + " count(case when i.kind='question' then 1 end) questions,"
+            + " count(case when (i.kind in ('post','expertApplication','suggestion','report','observation') and i.state in ('待审核','待复核','待处理'))"
+            + " or (i.kind='question' and i.state='待分配') or (i.kind='task' and i.state='待验收') then 1 end) pending" + eligible, p));
     Values samples = samplePage(v, p, w, species, ((Number) totals.get("species")).longValue());
-    long unknown =
-        sql.queryForObject(
-            "select count(distinct i.id) from item i where i.kind='sample' and i.species_id is null"
-                + w,
-            p,
-            Long.class);
-    samples.putAll(Values.of(
-        "totals",
-        totals,
-        "groups",
-        groups,
-        "states",
-        statuses,
-        "areas",
-        areas,
-        "positions",
-        mapObservations(p),
-        "unknown",
-        unknown,
-        "time",
-        Instant.now()));
+    long unknown = count("select count(distinct i.id) from item i where i.kind='sample' and i.species_id is null" + w, p);
+    samples.putAll(Values.of("totals", totals, "groups", groups, "states", statuses, "areas", areas,
+        "positions", mapObservations(p), "unknown", unknown, "time", Instant.now()));
     return samples;
   }
 

@@ -1,12 +1,9 @@
 package cn.senzhi;
 
-import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.file.*;
 import java.sql.*;
 import java.util.*;
-import javax.imageio.*;
-import javax.imageio.stream.ImageInputStream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.*;
 import org.springframework.http.*;
@@ -53,7 +50,7 @@ public class MediaService {
   public Values upload(Actor a, MultipartFile file) throws IOException {
     a.requireLogin();
     Problem.check(!file.isEmpty() && file.getSize() <= 12L * 1024 * 1024, "文件应为 1 字节到 12 MiB");
-    byte[] bytes = file.getBytes(), original = bytes;
+    byte[] bytes = file.getBytes();
     String mime = type(bytes);
     String digest;
     try {
@@ -70,63 +67,15 @@ public class MediaService {
                 a.id(),
                 digest);
     if (!known.isEmpty()) return new Values(known.get(0));
-    if (mime.startsWith("image")) {
-      try (ImageInputStream input =
-          ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
-        Iterator<ImageReader> it = ImageIO.getImageReaders(input);
-        Problem.check(it.hasNext(), "图像无法解码");
-        ImageReader r = it.next();
-        try {
-          r.setInput(input, true, true);
-          Problem.check((long) r.getWidth(0) * r.getHeight(0) <= 24_000_000, "图像像素数超过 2400 万");
-          BufferedImage img = r.read(0);
-          ByteArrayOutputStream o = new ByteArrayOutputStream();
-          ImageIO.write(img, mime.endsWith("png") ? "png" : "jpeg", o);
-          Problem.check(o.size() > 0, "图像编码无效");
-          bytes = o.toByteArray();
-        } finally {
-          r.dispose();
-        }
-      } catch (IOException e) {
-        throw Problem.bad("图像文件损坏");
-      }
-    } else if (mime.endsWith("wav")) {
-      try {
-        javax.sound.sampled.AudioSystem.getAudioFileFormat(
-            new BufferedInputStream(new ByteArrayInputStream(bytes)));
-      } catch (Exception e) {
-        throw Problem.bad("WAV 音频无法解码");
-      }
-    }
     String filename =
         Objects.toString(file.getOriginalFilename(), "样本").replaceAll("[\\\\/\\p{Cntrl}]", "_");
     filename = filename.substring(0, Math.min(filename.length(), 200));
     String key = UUID.randomUUID().toString();
     Files.createDirectories(dir);
-    Path path = dir.resolve(key);
-    Files.write(path, bytes, StandardOpenOption.CREATE_NEW);
-    Path rawPath = dir.resolve(key + ".original");
-    if (mime.startsWith("image/")) Files.write(rawPath, original, StandardOpenOption.CREATE_NEW);
-    org.springframework.transaction.support.TransactionSynchronizationManager
-        .registerSynchronization(
-            new org.springframework.transaction.support.TransactionSynchronization() {
-              public void afterCompletion(int status) {
-                if (status != STATUS_COMMITTED)
-                  try {
-                    Files.deleteIfExists(path);
-                    Files.deleteIfExists(rawPath);
-                  } catch (IOException ignored) {
-                  }
-              }
-            });
-    long id = asset(a.id(), filename, mime, key, original.length, "用户上传", "");
-    st.db()
-        .update(
-            "update asset set digest=?,original_storage=? where id=?",
-            digest,
-            mime.startsWith("image/") ? key + ".original" : key,
-            id);
-    return Values.of("id", id, "filename", filename, "mime", mime, "bytes", original.length);
+    Files.write(dir.resolve(key), bytes, StandardOpenOption.CREATE_NEW);
+    long id = asset(a.id(), filename, mime, key, bytes.length, "用户上传", "");
+    st.db().update("update asset set digest=?,original_storage=? where id=?", digest, key, id);
+    return Values.of("id", id, "filename", filename, "mime", mime, "bytes", bytes.length);
   }
 
   long asset(
@@ -196,10 +145,12 @@ public class MediaService {
     if (!canReadOriginal(a, id, m)) throw Problem.forbidden();
     if (library(m.get("storage").toString())) return open(a, id);
     String storage = Objects.toString(m.get("original_storage"), (String) m.get("storage"));
+    Path target = dir.resolve(storage);
+    if (!Files.exists(target)) target = dir.resolve((String) m.get("storage"));
     return ResponseEntity.ok()
         .cacheControl(CacheControl.noStore())
         .contentType(MediaType.parseMediaType((String) m.get("mime")))
-        .body(new FileSystemResource(dir.resolve(storage)));
+        .body(new FileSystemResource(target));
   }
 
   private boolean library(String storage) {

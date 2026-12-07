@@ -105,15 +105,13 @@ function deliveryPanel(box, d) {
     });
   box.innerHTML = renderTemplate("account/delivery-panel-deliveryform", {
     channel: channel("邮件通道", d.emailLive),
-    channel2: channel("短信通道", d.smsLive),
     toggle: toggle("email", "邮件通知", "发送到账号邮箱", d.pref.email_on),
-    toggle2: toggle("sms", "短信通知", "发送到下方手机号码", d.pref.sms_on),
     length: d.events.length
       ? renderTemplate("account/delivery-panel-2", {
           events: d.events
             .map((e) =>
               renderTemplate("account/delivery-panel", {
-                channel: e.channel === "email" ? "邮件" : "短信",
+                channel: "邮件",
                 title: h(e.title),
                 status: h(e.status),
                 touched: h(U.date(e.touched)),
@@ -123,7 +121,6 @@ function deliveryPanel(box, d) {
         })
       : renderTemplate("account/delivery-panel-muted"),
   });
-  U.fillForm(box.querySelector("form"), { phone: d.pref.phone });
   submit(box.querySelector("form"), async (v) => {
     await api("delivery", v);
     toast("通知设置已保存");
