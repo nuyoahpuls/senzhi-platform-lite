@@ -17,7 +17,10 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 function Expand-Runtime($name) {
     $archive = Join-Path $root "demo/windows/$name.zip"
     $dir = Join-Path $root ".runtime/demo/$name"
-    $fingerprint = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash
+    $stream = [IO.File]::OpenRead($archive)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $fingerprint = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') }
+    finally { $sha.Dispose(); $stream.Dispose() }
     $install = Join-Path $dir $fingerprint
     if (-not (Test-Path -LiteralPath $install)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
