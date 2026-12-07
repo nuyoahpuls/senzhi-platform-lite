@@ -4,6 +4,7 @@ import java.util.*;
 import org.locationtech.jts.geom.*;
 import org.locationtech.jts.operation.valid.IsValidOp;
 
+/** GIS 几何与测距工具：基于 JTS 将多边形/矩形/圆形转为 WGS84 Polygon 并计算点线包含与大圆距离 */
 public final class Geo {
   static final GeometryFactory GF = new GeometryFactory(new PrecisionModel(), 4326);
 
@@ -62,6 +63,7 @@ public final class Geo {
     return p.covers(GF.createPoint(c));
   }
 
+  /** 计算两个 WGS84 坐标点之间的地球大圆距离（单位：米） */
   static double distance(Coordinate a, Coordinate b) {
     double x = Math.sin(Math.toRadians(b.y - a.y) / 2), y = Math.sin(Math.toRadians(b.x - a.x) / 2);
     return 6371008.8

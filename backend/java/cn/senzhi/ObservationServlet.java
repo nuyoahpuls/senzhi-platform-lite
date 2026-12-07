@@ -9,6 +9,7 @@ import java.util.*;
 import javax.sql.DataSource;
 import org.springframework.web.context.support.WebApplicationContextUtils;
 
+/** 【页面：/practice/observations 个人观察手记】原生 Servlet + JDBC + JavaBean + JSP 实现 */
 @WebServlet("/practice/observations")
 public class ObservationServlet extends HttpServlet {
   private Accounts accounts;
@@ -22,11 +23,12 @@ public class ObservationServlet extends HttpServlet {
     getServletContext().setAttribute("platformName", "森知");
   }
 
+  /** 查询个人观察列表或打开草稿编辑页（写入 request/application 作用域并转发到 JSP） */
   protected void doGet(HttpServletRequest req, HttpServletResponse res)
       throws ServletException, IOException {
     Actor a = accounts.current(req);
     if (!a.signedIn()) {
-      res.sendRedirect("/#login");
+      res.sendRedirect("/auth/login?next=/practice/observations");
       return;
     }
     req.setAttribute("name", a.name());
@@ -112,6 +114,7 @@ public class ObservationServlet extends HttpServlet {
     req.setAttribute("records", rows);
     req.setAttribute("total", count);
     req.setAttribute("pageNumber", page);
+    req.setAttribute("lastPage", last);
     req.setAttribute("pageSize", size);
     req.setAttribute("query", q);
     req.setAttribute("sortOrder", sort);
@@ -134,6 +137,33 @@ public class ObservationServlet extends HttpServlet {
       return;
     }
     req.setCharacterEncoding("UTF-8");
+    if ("delete".equals(req.getParameter("action"))) {
+      String[] ids = req.getParameterValues("ids");
+      int removed = 0;
+      if (ids != null && ids.length > 0) {
+        try (Connection c = dataSource.getConnection();
+            PreparedStatement p =
+                c.prepareStatement(
+                    "update item set deleted=true, updated_at=current_timestamp, version=version+1"
+                        + " where id=? and owner_id=? and kind='observation' and state='草稿' and"
+                        + " not deleted")) {
+          for (String rawId : ids) {
+            long id = Long.parseLong(rawId);
+            p.setLong(1, id);
+            p.setLong(2, a.id());
+            removed += p.executeUpdate();
+          }
+          req.getSession().setAttribute("deletedNotice", "已删除 " + removed + " 条观察草稿");
+        } catch (NumberFormatException e) {
+          res.sendError(400, "观察编号无效");
+          return;
+        } catch (SQLException e) {
+          throw new ServletException(e);
+        }
+      }
+      res.sendRedirect("/practice/observations");
+      return;
+    }
     String title = Objects.toString(req.getParameter("title"), "").strip(),
         body = Objects.toString(req.getParameter("body"), "").strip();
     if (title.isEmpty() || title.length() > 160 || body.length() > 5000) {

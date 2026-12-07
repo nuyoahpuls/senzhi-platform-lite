@@ -1,97 +1,130 @@
-# 森知 · 野生动植物识别与知识服务平台
+# 森知 · 野生动植物识别与知识服务平台（`senzhi-lite` 精简课设版）
 
-森知把物种图鉴、图像与声音识别、专家复核、野外观察和社区记录放进同一套工作流。仓库包含前后端源码、安卓安装包、本地课程数据库、图鉴照片、示例录音和调查附件。
+`senzhi-lite` 是原项目 `main` 分支的**精简可读版**，严格保留原项目全部业务功能与前端页面样式，同时面向《Java Web 技术》课程设计进行了以下精简：
 
-## 前端与后端
+- **纯 Java + JSP 传统 Web 流程**：登录 / 注册 / 找回密码改为 Spring MVC + JSP 表单提交（`AuthPageController.java` + `auth.jsp`）；个人观察手记改为纯原生 Servlet + JDBC + JSP 表格（`ObservationServlet.java` + `observations.jsp`）。
+- **纯 Java 直连大模型 API**：移除 Python FastAPI 与本地向量检索服务，改为 `AiClient.java` 直接调用兼容 OpenAI 协议的大模型接口；保留 FFmpeg 鸟声特征提取与识别。
+- **去除企业级冗余外壳**：移除 `start.js` / `sw.js` 离线服务壳、复杂数据库行锁、重叠区 UUID 令牌与多套部署脚本，保留自动无人机航线生成等全部核心算法并补充中文注释。
 
-- [frontend/](frontend/) 存放浏览器前端。登录页分为 [login.html](frontend/login.html)（账号、密码、按钮）、[auth.css](frontend/css/pages/auth.css)（布局和颜色）、[auth.js](frontend/views/auth.js)（校验和提交）。注册和找回密码分别在 [register.html](frontend/register.html) 和 [reset.html](frontend/reset.html)。
-- [backend/java/](backend/java/) 存放 Java 服务。登录请求先到 [Api.java](backend/java/cn/senzhi/Api.java)，再由 [Accounts.java](backend/java/cn/senzhi/Accounts.java) 验证账号。
-- [backend/resources/](backend/resources/) 存放应用配置、建表 SQL 和 MyBatis 映射。[android/](android/) 存放安卓客户端。
-- 在项目根目录执行 Maven 命令，根目录的 [pom.xml](pom.xml) 将前后端打包为同一个可运行的 WAR。
+> **说明**：为保持仓库轻量化并保护隐私，`senzhi-lite` 分支**仅包含源代码与配置模板**，**不包含**真实 API 密钥、H2 数据库文件、图鉴/引导图片、音频样本、底图及 FFmpeg 运行环境。拉取本分支后，请按下方说明从原项目（`main` 分支）复制所需数据文件即可运行。
 
-### 跟着登录读一次
+---
 
-1. 双击打开 `frontend/login.html`，可以直接看到完整表单。在编辑器中搜索 `name="login"` 和 `name="password"`，它们对应浏览器里的两个输入框。
-2. 在 [auth.js](frontend/views/auth.js) 找到 `form.onsubmit`。点击登录后，脚本读取这两个字段，检查是否填写，再通过 [ui.js](frontend/ui.js) 向 `POST /api/auth/login` 发送 JSON。后端确认身份后，页面跳转到工作台或登录前要访问的页面。
-3. 要实际登录，按下文运行 Java 服务，然后打开 <http://127.0.0.1:18690/login.html>。已有的 <http://127.0.0.1:18690/#login> 也能进入同一份表单。
+## 一、需要从原项目复制的数据与素材
 
-### 其他页面的 HTML 在哪里
+假设你的原项目（`main` 分支）目录为 **`<原项目>`**（例如 `senzhi-platform`），当前 `senzhi-lite` 分支目录为 **`<lite项目>`**（例如 `senzhi-platform-lite`）。
 
-先在 [pages/](frontend/pages/) 中按业务找 HTML，再打开同一业务的 JS。例如 [首页 HTML](frontend/pages/home.html) 的 `search-panel` 写着搜索框和按钮。[home.js](frontend/views/home.js) 读取输入的关键词，转到图鉴查询。社区发帖的标题框、正文框在 [community.html](frontend/pages/community.html) 的 `compose-form`，保存草稿的代码在 [compose.js](frontend/views/community/compose.js)。新建观察、调查任务和物种档案的字段在 [editor.html](frontend/pages/editor.html)。
+请按以下对照表将原项目中的文件或文件夹**原样复制**到 `<lite项目>` 对应位置：
 
-业务页使用原生 `<template>` 保存页面片段。以首页为例，`{{speciesCards}}` 是精选物种卡片要放的位置。当后端返回数据，脚本把卡片填到这里，再把页面显示在浏览器中。要预览这些带数据的页面，请从运行中的平台进入。
+| 类别 | 必须 / 可选 | 原项目源路径（`<原项目>/...`） | 复制到 lite 目标路径（`<lite项目>/...`） | 说明 |
+| --- | --- | --- | --- | --- |
+| **课程数据库** | **必须** | `data/senzhi.mv.db`（若尚未启动过原项目，见下方分卷解压说明） | `data/senzhi.mv.db` | H2 文件数据库，含 10 万+ 物种、分类树、演示账号与野外任务数据 |
+| **上传附件与图片** | **必须** | `data/uploads/`（整个文件夹） | `data/uploads/` | 演示样本照片、观察图片与附件 |
+| **图鉴图片资源** | **必须** | `database/atlas-images/`（整个文件夹） | `database/atlas-images/` | 物种图鉴配套图片与压缩包 |
+| **野外离线底图** | **必须** | `database/basemaps/`（整个文件夹，含 `course.json`） | `database/basemaps/` | 野外作业地图与离线采集底图数据 |
+| **鸟声录音样本** | **必须** | `database/bird-audio/`（整个文件夹） | `database/bird-audio/` | 「知音」鸟声图鉴试听与特征匹配音频 |
+| **前端引导/科普图** | **必须** | `frontend/guide/`（整个文件夹） | `frontend/guide/` | 首页、指南与页面展示用的本地图片素材 |
+| **FFmpeg 音频环境** | 推荐（测知音必填） | `.runtime/bird-audio/`（整个文件夹） | `.runtime/bird-audio/` | Windows x64 版 FFmpeg，用于鸟声录音转码与频谱提取 |
+| **安卓安装包** | 可选 | `android/senzhi-field.apk` | `android/senzhi-field.apk` | 仅需在网页端提供 APK 下载时复制 |
 
-## 本地运行
+> **提示（如何获取 `data/senzhi.mv.db`）**：
+> - 如果你在原项目已经运行过一次 `start-demo.cmd`，原项目里就已经生成了 `data/senzhi.mv.db`，直接复制即可。
+> - 如果原项目还没有 `data/senzhi.mv.db`，可以从原项目的 `demo/database/senzhi-001.gz` ~ `senzhi-004.gz` 依次按顺序解压并拼接合并为 `data/senzhi.mv.db`（或先在原项目跑一次 `start-demo.cmd` 自动还原后再复制）。
+> - **不需要复制**：原项目的 `database/retrieval-vectors.bin`（旧 Python RAG 向量文件，精简版已不使用）和 `backend/python/`。
 
-### Windows 10/11 64 位演示
+### PowerShell 一键复制示例
 
-在有 Git 的电脑打开 PowerShell，选择一个磁盘空间充足的目录，执行以下命令。数据库分卷、素材、Java 运行环境和 Python 模型服务依赖会随普通克隆一次取回。
+在 `<原项目>` 和 `<lite项目>` 的上一级目录打开 PowerShell（按你的实际路径修改前两行变量）：
 
 ```powershell
-git clone https://github.com/schrieeeffer/senzhi-platform.git
-cd senzhi-platform
-.\start-demo.cmd -ConfigureOnly
+$src = "D:\demo\javaweb\senzhi-platform"
+$dst = "D:\demo\javaweb\senzhi-platform-lite"
+
+New-Item -ItemType Directory -Force "$dst\data", "$dst\database", "$dst\.runtime", "$dst\frontend" | Out-Null
+
+Copy-Item "$src\data\senzhi.mv.db"          "$dst\data\senzhi.mv.db"          -Force
+Copy-Item "$src\data\uploads"               "$dst\data\uploads"               -Recurse -Force
+Copy-Item "$src\database\atlas-images"      "$dst\database\atlas-images"      -Recurse -Force
+Copy-Item "$src\database\basemaps"          "$dst\database\basemaps"          -Recurse -Force
+Copy-Item "$src\database\bird-audio"        "$dst\database\bird-audio"        -Recurse -Force
+Copy-Item "$src\frontend\guide"             "$dst\frontend\guide"             -Recurse -Force
+Copy-Item "$src\.runtime\bird-audio"        "$dst\.runtime\bird-audio"        -Recurse -Force
 ```
 
-1. 用编辑器打开生成的 `model-config/text.json`，找到 `providers` 下的 `DeepSeek 官方`，把你自己的密钥填进该项的 `apiKey` 引号内并保存。已预选文字模型。照片识别使用 `vision.json`，文生图使用 `image-generation.json`，两者可以选用不同供应商。只演示图鉴、野外调查、社区或样本匹配时，可以跳过填写。
-2. 双击根目录的 **start-demo.cmd**，或执行 `.\start-demo.cmd`。首次启动会在本机解压运行环境，校验并还原数据库到 `data/senzhi.mv.db`。后续启动直接打开已有数据库，你做的演示记录会保留。
-3. 等终端出现 `Started Application` 后，打开 [森知首页](http://127.0.0.1:18690/)。要演示不同角色，打开 [演示账号表](demo/演示账号.tsv)，按表内账号和密码登录。自然问答的在线生成需要能访问所选供应商。
-4. 将终端留着，演示结束时回到终端按 **Ctrl+C**。如出现终止批处理的提示，输入 `Y` 并回车。启动器同时管理 Java 平台和本地 FastAPI 模型服务。
+---
 
-### 已有 Java 环境或需要改代码
+## 二、复制完成后的完整目录结构
 
-平台可以在项目根目录用 JDK/JRE 17 或 21 直接启动。仓库自带 [打好的 WAR](target/senzhi.war)，执行 `java -jar target/senzhi.war` 后打开同一网址。这个命令单独启动 Java；使用问答模型时，Windows 推荐上面的启动器，其他系统的模型服务启动方法见[接入指南](docs/integrations.md)。音频转码随附 Windows x64 版 FFmpeg。
+复制完上述数据与图片，并配置好大模型 JSON 后，`<lite项目>` 根目录结构应如下所示（标注 **`[需复制]`** 的为从原项目复制过来的数据/素材，标注 **`[需自建]`** 的为本地 API 配置文件）：
 
-修改前后端后运行 `mvn package` 重新生成 `target/senzhi.war`，需要 JDK 17 或 21、Maven 3.9 以及对应构建依赖。Maven 中间文件放在 `target/build/`。原网址在重启后会载入更新的脚本和样式。
-
-默认监听 `127.0.0.1:18690`。可用 `SENZHI_PORT` 和 `SENZHI_BIND` 调整端口和监听地址。使用自定义 `SENZHI_DATA` 目录会打开该目录自己的 H2 数据库，启动器内置演示库在默认 `data/` 目录还原。备份时，先关闭程序，然后复制整个 `data/` 目录。
-
-### 用本地素材演示
-
-在项目根目录运行 `java -jar .\target\senzhi.war`，保留这个终端，打开 [平台首页](http://127.0.0.1:18690/)。结束时回到终端按 `Ctrl+C`。已有课程数据库的电脑可以用本地演示账号登录。以下流程只需运行 Java。
-
-| 想演示的操作 | 在页面上怎么做 |
-| --- | --- |
-| 查看能播放的录音 | 打开「声音辨识」，游客可直接试听馆藏样本。进入「浏览鸟声图鉴」，打开鸟种档案查看录音出处。 |
-| 用自己的素材辨识 | 登录后打开声音或图像识别，选「馆藏样本 · 特征匹配」，上传录音或照片，再点开始。声音按频谱特征比对，图像按颜色分布比对。 |
-| 比对同一个动物个体 | 先在「登记个体与照片」中填写名称、物种并上传照片，再进「个体比对」，用同一张照片提交，核对结果中的档案名称。 |
-| 查看地图和导出 | 从调查任务打开地图看底图及点位。在物种图鉴中下载 ZIP，解压后可阅读物种、分类路径、来源及照片索引。 |
-
-本地启动时会核对素材目录。图鉴的照片和录音筛选展示本机保留的文件，其他物种仍可按名称或学名检索。真实生成式问答、视觉模型推理与文生图按需填写文末的模型配置。无人机页面在配置视觉模型前，可以用「馆藏样本预览」演示计数结果及校正操作。
-
-## 从哪里开始读
-
-| 想修改什么 | 从这里开始 |
-| --- | --- |
-| 首页、登录、图鉴、工作台 | [前端路由](frontend/app.js) 分派页面，[ui.js](frontend/ui.js) 统一调用 API，[pages](frontend/pages/) 提供 HTML，[views](frontend/views/) 处理交互，[css](frontend/css/) 控制样式 |
-| 图鉴检索和编辑 | [browse.js](frontend/browse.js) → [Api.java](backend/java/cn/senzhi/Api.java) → [Directory.java](backend/java/cn/senzhi/Directory.java) |
-| 登录、角色和记录可见性 | [Accounts.java](backend/java/cn/senzhi/Accounts.java)、[Store.java](backend/java/cn/senzhi/Store.java)、[MyBatis 映射](backend/resources/mappers/) |
-| 识别、检索和多轮对话 | [Knowledge.java](backend/java/cn/senzhi/Knowledge.java)、[RecognitionGateway.java](backend/java/cn/senzhi/RecognitionGateway.java)、[ConversationService.java](backend/java/cn/senzhi/ConversationService.java) |
-| 野外任务、点位和观察审核 | [Fieldwork.java](backend/java/cn/senzhi/Fieldwork.java)、[Workflows.java](backend/java/cn/senzhi/Workflows.java)、[field-kit.js](frontend/field-kit.js) |
-| 社区、评论和 JSP 观察页面 | [CommunityController.java](backend/java/cn/senzhi/CommunityController.java)、[ObservationServlet.java](backend/java/cn/senzhi/ObservationServlet.java)、[JSP](frontend/WEB-INF/jsp/) |
-| 手机定位、拍照、文件下载 | [MainActivity.java](android/app/src/main/java/cn/senzhi/mobile/MainActivity.java)、[PortalGateway.java](android/app/src/main/java/cn/senzhi/mobile/PortalGateway.java) |
-
-例如，要调整图鉴搜索结果，先在页面中打开「知识」并检索。浏览器开发者工具的网络面板会显示 `GET /api/list/species?q=...`。在 `Api.list` 找到入口，跟进 `Directory.search` 查看筛选、排序和分页。修改后用同一查询检查接口的 `total`、`rows`，再看页面是否显示一致。修改写入逻辑时也要用普通账号复测权限。
-
-## 接入自己的数据和模型
-
-在 [model-config](model-config/) 里分别填写文字问答（`text.json`）、照片识别（`vision.json`）、文生图（`image-generation.json`）的供应商、密钥和模型。每个功能都可以保存多家供应商，用 `active` 选择当前使用的一家。[填写示例与启动步骤](docs/integrations.md#选择文字问答照片识别和文生图的供应商)
-
-图鉴接收本地 UTF-8 JSONL、本站导出的 ZIP 或自选的 HTTPS 数据地址。导入脚本使用 Python 3 标准库，登录后通过业务接口写入。首页、图鉴搜索、下载包都会读取同一数据库。数据格式、同步方式、模型请求与返回字段见[接入指南](docs/integrations.md)。
-
-## 安卓客户端
-
-安卓端复用 Web 界面，通过 WebView 与原生定位、相机和下载功能交互。在 Android Studio 打开 `android/`，选择本机 Gradle 8.14.3，安装 Android SDK Platform 35 和 Build Tools 35.0.0。也可在配置好 Android SDK 的命令行执行：
-
-```sh
-cd android
-gradle :app:assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb reverse tcp:18690 tcp:18690
+```text
+senzhi-platform-lite/
+├── .runtime/
+│   └── bird-audio/             # [需复制] FFmpeg 音频转码运行环境
+├── android/                    # 安卓客户端源码（可选放 senzhi-field.apk）
+├── backend/
+│   ├── java/                   # Java 后端源码（Servlet / Spring MVC / MyBatis / AI）
+│   └── resources/              # application.properties、SQL 建表脚本、MyBatis Mapper
+├── data/
+│   ├── senzhi.mv.db            # [需复制] H2 课程主数据库
+│   └── uploads/                # [需复制] 上传的图片与附件
+├── database/
+│   ├── atlas-images/           # [需复制] 物种图鉴图片资源
+│   ├── basemaps/               # [需复制] 野外地图底图（course.json）
+│   └── bird-audio/             # [需复制] 鸟声馆藏录音样本
+├── demo/
+│   └── 演示账号.tsv             # 8 个预置演示角色账号与密码
+├── docs/                       # 接入与接口文档
+├── frontend/
+│   ├── WEB-INF/jsp/            # 纯 JSP 页面（auth.jsp、observations.jsp 等）
+│   ├── css/                    # 页面样式表（与原版完全一致）
+│   ├── guide/                  # [需复制] 前端引导与展示图片素材
+│   ├── pages/                  # 各业务模块 HTML 模板
+│   ├── vendor/                 # 前端第三方静态依赖
+│   ├── views/                  # 各业务模块前端交互脚本
+│   └── index.html              # 平台入口页
+├── model-config/
+│   ├── text.example.json       # 文字问答配置模板（仓库自带）
+│   ├── vision.example.json     # 识图模型配置模板（仓库自带）
+│   ├── text.json               # [需自建] 你的文字问答 API 配置（已被 .gitignore 忽略）
+│   └── vision.json             # [需自建] 你的视觉模型 API 配置（已被 .gitignore 忽略）
+├── scripts/
+│   └── import_catalog.py       # 图鉴导入脚本
+├── pom.xml                     # Maven 构建配置
+├── start-demo.cmd              # Windows 一键启动脚本
+└── README.md
 ```
 
-保持电脑上的后端运行，然后在 USB 调试设备打开应用。连接自建 HTTPS 站点时用 `gradle -PsenzhiBackendUrl=https://your-host.example :app:assembleDebug` 构建，证书须受设备信任。在项目根目录运行后端时，网页下载会读取本次调试构建的 APK。也可以将安装包放到 `android/senzhi-field.apk`；两处都有时取较新的文件。
+---
 
-## 组员协作
+## 三、配置大模型 API（不提交到 Git）
 
-先 fork 仓库或在有写权限的克隆中创建功能分支。提交 PR 时写明改了哪个业务流程、如何复现和如何验证。项目代码采用 [MIT 许可](LICENSE)。自行导入的物种文本、照片、音频和接入的模型遵循各自许可，导入时请保留来源与署名。
+本分支不包含任何 API 密钥。如需体验「知道问答」或大模型识图：
+
+1. 将 `model-config/text.example.json` 复制一份并重命名为 `model-config/text.json`。
+2. 打开 `model-config/text.json`，在对应供应商的 `"apiKey": ""` 中填入你自己的 API Key（如 DeepSeek 或任意兼容 OpenAI `chat/completions` 协议的接口）。
+3. 如需接入视觉大模型，同理将 `model-config/vision.example.json` 复制为 `model-config/vision.json` 并填写（不配置时，照片识别支持本地特征匹配与模拟结果演示）。
+
+> `model-config/text.json` 和 `model-config/vision.json` 已在 `.gitignore` 中忽略，不会被 Git 提交。
+
+---
+
+## 四、编译与启动
+
+环境要求：**JDK 17 或 21**、**Maven 3.9+**。
+
+1. 在项目根目录编译打包生成 `target/senzhi.war`：
+   ```powershell
+   mvn package
+   ```
+2. 启动服务（任选一种）：
+   - 双击根目录的 `start-demo.cmd`，或在终端执行 `.\start-demo.cmd`
+   - 或直接运行：
+     ```powershell
+     java -jar target\senzhi.war
+     ```
+3. 终端出现 `Started Application` 后，浏览器访问：
+   - 平台首页：<http://127.0.0.1:18690/>
+   - 登录页（纯 JSP）：<http://127.0.0.1:18690/auth/login>
+   - 个人观察手记（纯 Servlet + JSP + JDBC）：<http://127.0.0.1:18690/practice/observations>
+4. 演示账号见 [demo/演示账号.tsv](demo/演示账号.tsv)。

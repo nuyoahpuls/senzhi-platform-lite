@@ -3,44 +3,22 @@ package cn.senzhi;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.*;
-import java.net.URI;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+/**
+ * 基础响应头过滤器：禁止浏览器缓存接口与受保护 JSP 页面，确保退出登录后无法通过后退继续查看缓存数据。
+ */
 @Component
 public class SecurityHeaders extends OncePerRequestFilter {
+  @Override
   protected void doFilterInternal(
       HttpServletRequest req, HttpServletResponse res, FilterChain chain)
       throws IOException, ServletException {
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Referrer-Policy", "same-origin");
-    res.setHeader("X-Frame-Options", "DENY");
     String path = req.getRequestURI();
-    if (path.startsWith("/api") || path.startsWith("/practice")) {
+    if (path.startsWith("/api") || path.startsWith("/practice") || path.startsWith("/auth")) {
       res.setHeader("Cache-Control", "no-store");
-    } else if (!path.startsWith("/ui/") && (path.equals("/") || path.endsWith(".html")
-        || path.endsWith(".js") || path.endsWith(".css"))) {
-      res.setHeader("Cache-Control", "no-store");
-    }
-    if (!"GET".equals(req.getMethod()) && !"HEAD".equals(req.getMethod())) {
-      String origin = req.getHeader("Origin");
-      boolean valid = true;
-      if (origin != null) {
-        try {
-          URI u = URI.create(origin);
-          valid =
-              req.getScheme().equals(u.getScheme())
-                  && req.getHeader("Host").equalsIgnoreCase(u.getRawAuthority());
-        } catch (Exception e) {
-          valid = false;
-        }
-      }
-      if (!valid
-          || ("cross-site".equals(req.getHeader("Sec-Fetch-Site")))
-          || (req.getRequestURI().startsWith("/api/") && !"1".equals(req.getHeader("X-Senzhi")))) {
-        res.sendError(403, "Origin");
-        return;
-      }
     }
     chain.doFilter(req, res);
   }

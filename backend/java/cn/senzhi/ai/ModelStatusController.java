@@ -6,9 +6,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/ai")
 public class ModelStatusController {
-  private final OllamaClient inference;
+  private final AiClient inference;
 
-  public ModelStatusController(OllamaClient inference) {
+  public ModelStatusController(AiClient inference) {
     this.inference = inference;
   }
 

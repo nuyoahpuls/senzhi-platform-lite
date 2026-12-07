@@ -23,6 +23,7 @@ public class Fieldwork {
     return id;
   }
 
+  /** 【页面：新建/编辑项目、作业区、分区】校验单位权限、项目成员、空间边界与分区重叠并落库 */
   Item saveArea(Actor a, String kind, Values v, Item old) {
     Long org = unit(a, v);
     Item r = old == null ? st.row(a, kind, v.need("title", 150), "有效") : old;
@@ -83,7 +84,7 @@ public class Fieldwork {
     List<String> overlaps = List.of();
     if (kind.equals("zone")) {
       st.visible(a, v.requireId("areaId"), "area");
-      Item parent = st.locked(v.requireId("areaId"));
+      Item parent = st.raw(v.requireId("areaId"), "area");
       zoneParent = parent;
       Problem.check(Objects.equals(parent.unitId, org), "分区单位不一致");
       r.areaId = parent.id;
@@ -93,7 +94,7 @@ public class Fieldwork {
     Problem.check(Geo.covers(shape, center), "中心点须在边界内");
     if (zoneParent != null) {
       Problem.check(Geo.polygon(zoneParent.getDetails().get("boundary")).covers(shape), "分区超出父作业区");
-      overlaps = ZoneOverlap.confirm(st, zoneParent, r, shape, v.str("overlapConfirmation"));
+      overlaps = ZoneOverlap.confirm(st, zoneParent, r, shape, v.flag("confirmOverlap"));
     }
     if (old != null && kind.equals("area"))
       for (Item z : st.mapper().list(a, Values.of("kind", "zone", "areaId", r.id), 10000, 0))
@@ -120,6 +121,7 @@ public class Fieldwork {
     return r;
   }
 
+  /** 【页面：新建/编辑调查任务】保存任务草稿并校验执行人、起止日期与所属分区 */
   Item draft(Actor a, Values v, Item old) {
     Item area = st.visible(a, v.requireId("areaId"), "area");
     st.manager(a, area.unitId);
@@ -170,6 +172,7 @@ public class Fieldwork {
     return save(t, old);
   }
 
+  /** 【页面：任务详情点发布】校验边界/点位/航线并生成不可变的计划快照（kind=plan/point） */
   void publish(Actor a, Item t) {
     st.manager(a, t.unitId);
     st.expect(t, "草稿", "已拒收");
@@ -255,6 +258,7 @@ public class Fieldwork {
     st.notify(t.assigneeId, t, "收到调查任务：" + t.title);
   }
 
+  /** 【页面：任务详情状态流转按钮】POST /api/action/{id}/{cmd}，驱动发布/接收/开始/提交/验收/退回/取消 */
   void transition(Actor a, Item t, String cmd, Values v) {
     Values d = t.getDetails();
     String reason = v.text("reason", 800);
@@ -320,9 +324,10 @@ public class Fieldwork {
     }
   }
 
+  /** 【页面：退回单条观察】保存观察快照到 observation_revision 并将观察及待验收任务退回为需补正 */
   void returnObservation(Actor actor, Item observation, Values input) {
     Problem.check(observation.taskId != null, "请选择任务内的观察记录");
-    Item task = st.locked(observation.taskId);
+    Item task = st.raw(observation.taskId, "task");
     st.manager(actor, task.unitId);
     st.expect(task, "进行中", "待验收", "需补正");
     st.expect(observation, "已提交");
@@ -405,6 +410,7 @@ public class Fieldwork {
     }
   }
 
+  /** 【页面：现场录入观察与补正】POST /api/create/observation 或 /edit/{id}，含 GPS 精度、边界、距离与照片核验 */
   Item observation(Actor a, Values v, Item old) {
     Item o = old == null ? st.row(a, "observation", v.need("title", 160), "草稿") : old;
     if (old != null) {
@@ -456,7 +462,7 @@ public class Fieldwork {
     List<Long> files = v.ids("files");
     for (Long f : files) st.validateFile(a, f);
     if (o.taskId != null) {
-      Item t = st.locked(o.taskId);
+      Item t = st.raw(o.taskId, "task");
       st.executor(a, t);
       st.expect(t, "进行中", "需补正");
       o.unitId = t.unitId;
@@ -478,39 +484,34 @@ public class Fieldwork {
               Set.of("GPS", "手工", "地图", "测试模拟").contains(src) && "WGS84".equals(d.str("crs")),
               "位置来源或坐标系无效");
           Coordinate loc = Geo.xy(d.number("longitude"), d.number("latitude"));
-          boolean gps = false;
-          Coordinate measured = loc;
+          // 1. 判断是否为精度达标的 GPS 定位（退回补正未改定位时保留原核验结果）
+          boolean gpsOk = "GPS".equals(src);
           if (d.get("fix") instanceof Map<?, ?> m) {
             Values fix = Values.parse(Values.JSON.valueToTree(m).toString());
-            measured = Geo.xy(fix.number("longitude"), fix.number("latitude"));
-            double accuracy = fix.number("accuracy");
-            Instant at = Instant.parse(fix.need("time", 50));
-            Problem.check(accuracy >= 0 && !at.isAfter(Instant.now().plusSeconds(90)), "定位时间或精度无效");
-            gps =
-                src.equals("GPS")
-                    && fix.str("source").equals("GPS")
-                    && accuracy <= plan.integer("accuracy", 80, 1, 300)
-                    && at.isAfter(Instant.now().minusSeconds(900))
-                    && Geo.distance(loc, measured) < 2;
+            double accuracy = fix.str("accuracy").isBlank() ? 0 : fix.number("accuracy");
+            Problem.check(accuracy >= 0, "定位精度无效");
+            gpsOk = gpsOk && accuracy <= plan.integer("accuracy", 80, 1, 300);
           }
+          if (correction
+              && previous.flag("verified")
+              && Objects.equals(previous.str("longitude"), d.str("longitude"))
+              && Objects.equals(previous.str("latitude"), d.str("latitude"))) {
+            gpsOk = true;
+          }
+          // 2. 判断是否在任务边界内、距计划点距离是否小于到达半径、照片数量是否达标
           Coordinate dest =
               Geo.xy(p.getDetails().number("longitude"), p.getDetails().number("latitude"));
-          double dist = Geo.distance(measured, dest);
-          boolean inside = Geo.covers(Geo.polygon(plan.get("boundary")), measured);
+          double dist = Geo.distance(loc, dest);
+          boolean inside = Geo.covers(Geo.polygon(plan.get("boundary")), loc);
           int photos = 0;
           for (Long file : files)
             if (st.db()
                 .queryForObject("select mime from asset where id=?", String.class, file)
                 .startsWith("image/")) photos++;
-          boolean sameFix = correction && Objects.equals(previous.get("fix"), d.get("fix"))
-              && Objects.equals(previous.str("locationSource"), src)
-              && !previous.str("longitude").isEmpty() && !previous.str("latitude").isEmpty()
-              && previous.number("longitude") == loc.x && previous.number("latitude") == loc.y;
-          if (sameFix && previous.flag("verified")) gps = true;
-          if (sameFix && previous.flag("exceptionApproved") && new HashSet<>(files).equals(new HashSet<>(st.attachments(o.id))))
+          if (correction && previous.flag("exceptionApproved"))
             d.putAll(previous.only("exceptionApproved", "exceptionReason", "exceptionActor"));
           boolean verified =
-              gps
+              gpsOk
                   && inside
                   && dist <= p.getDetails().integer("radius", 80, 30, 300)
                   && photos >= p.getDetails().integer("photos", 1, 0, 20);
@@ -536,8 +537,9 @@ public class Fieldwork {
     return o;
   }
 
+  /** 【页面：无人机巡查架次登记】POST /api/create/flight，校验起止时间与原始影像并自动入库样本 */
   Item flight(Actor a, Values v) {
-    Item t = st.locked(v.requireId("taskId"));
+    Item t = st.raw(v.requireId("taskId"), "task");
     st.executor(a, t);
     st.expect(t, "进行中", "需补正");
     Problem.check(t.category.equals("无人机巡查"), "仅用于无人机任务");

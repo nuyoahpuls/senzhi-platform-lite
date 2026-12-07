@@ -34,6 +34,7 @@ const uid = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
     n.toString(16).padStart(2, "0"),
   ).join("");
+// 【工具函数】解析本地上传的 GPX / GeoJSON 轨迹文件为 WGS84 坐标点数组
 export function readTrack(filename, raw) {
   let points = [];
   if (filename.toLowerCase().endsWith(".gpx")) {
@@ -76,6 +77,7 @@ export function readTrack(filename, raw) {
     throw Error("轨迹须有2–5000个有效的 WGS84 坐标点");
   return points;
 }
+// 【页面：#fieldkit 离线采集与轨迹】管理 IndexedDB 离线任务包与待补传队列（POST /api/field/sync）
 export async function fieldKit(q, mark) {
   const owner =
     U.who.id ||

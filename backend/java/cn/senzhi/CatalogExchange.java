@@ -36,7 +36,6 @@ public class CatalogExchange {
     String rank = row.need("rank", 10);
     Problem.check(Set.of("动物", "植物").contains(category), "category 需为动物或植物");
     String latin = row.need("latin", 190);
-    db.queryForObject("select name from app_setting where name='catalogImport' for update", String.class);
     if (rank.equals("界")) {
       Problem.check(row.str("parentLatin").isBlank(), "界节点不应填写上级");
       row.remove("parentId");

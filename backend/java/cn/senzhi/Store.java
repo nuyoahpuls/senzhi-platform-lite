@@ -73,9 +73,7 @@ public class Store {
   }
 
   Item locked(long id) {
-    Item r = mapper.lock(id);
-    if (r == null) throw Problem.missing();
-    return r;
+    return raw(id);
   }
 
   Item visible(Actor a, long id, String... kinds) {
@@ -264,7 +262,7 @@ public class Store {
   Item sample(Actor a, Long asset, Long species, Item obs, String label) {
     validateFile(a, asset);
     String mime =
-        db.queryForObject("select mime from asset where id=? for update", String.class, asset);
+        db.queryForObject("select mime from asset where id=?", String.class, asset);
     if (!(mime.startsWith("image/") || mime.startsWith("audio/"))) throw Problem.bad("样本须为图像或音频");
     List<Long> found =
         db.queryForList("select id from item where unique_key=?", Long.class, "asset:" + asset);

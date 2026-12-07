@@ -4,12 +4,16 @@ import java.util.*;
 import org.locationtech.jts.geom.*;
 import org.locationtech.jts.geom.util.AffineTransformation;
 
-/** Boustrophedon transects for an ecological survey plan in a local metre projection. */
+/**
+ * 无人机往复式（弓字形）航线自动规划算法：
+ * ① 经纬度投影到局部平面米制坐标 → ② 遍历航向角旋转多边形 → ③ 按间距切割平行扫描线并弓字形连接 → ④ 选最短航线还原回 WGS84 坐标
+ */
 final class SurveyRoutes {
   static Values design(Values input) {
     Polygon region = Geo.polygon(input.get("boundary"));
     double spacing = input.number("spacing");
     Problem.check(spacing >= 10 && spacing <= 10000, "样线间距须为 10–10000 米");
+    // ① 以多边形质心为原点，将 WGS84 经纬度近似投影到局部平面米制坐标
     Coordinate center = region.getCentroid().getCoordinate();
     double sx = 111320 * Math.cos(Math.toRadians(center.y)), sy = 111320;
     Problem.check(sx > 1000, "极区不适用本地平面样线算法");
@@ -21,6 +25,7 @@ final class SurveyRoutes {
     double distance = Double.POSITIVE_INFINITY, heading = 0;
     double given = input.str("heading").isBlank() ? 0 : input.number("heading");
     Problem.check(given >= 0 && given < 180, "航向须在 0 至 180 度之间");
+    // ② 若开启 optimize，则每隔 10° 尝试 18 个航向角；否则按指定航向生成
     int tries = input.flag("optimize") ? 18 : 1;
     for (int i = 0; i < tries; i++) {
       double angle = tries == 1 ? given : i * 10, rad = Math.toRadians(angle);
@@ -30,6 +35,7 @@ final class SurveyRoutes {
       int count = Math.max(1, (int) Math.ceil(env.getWidth() / spacing));
       if (count > 98) continue;
       List<Coordinate> path = new ArrayList<>();
+      // ③ 按样线间距生成竖直平行切割线，求与多边形交线段后按奇偶列交替反转，形成弓字形航线
       for (int col = 0; col < count && path.size() <= 200; col++) {
         double x = env.getMinX() + (col + .5) * env.getWidth() / count;
         Geometry clipped =
@@ -51,6 +57,7 @@ final class SurveyRoutes {
       if (path.size() < 2 || path.size() > 200) continue;
       double len = 0;
       for (int j = 1; j < path.size(); j++) len += path.get(j).distance(path.get(j - 1));
+      // ④ 记录总里程最短的方案，并将局部米制坐标还原回 WGS84 经纬度
       if (len < distance) {
         distance = len;
         heading = angle;

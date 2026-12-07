@@ -1,6 +1,6 @@
 package cn.senzhi;
 
-import cn.senzhi.ai.OllamaClient;
+import cn.senzhi.ai.AiClient;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -160,7 +160,7 @@ order by case when s.title=? then 0 else 1 end,p.id limit 1
           && details.get("candidates") instanceof List<?> rows
           && !rows.isEmpty()) task.speciesId = ((Values) rows.get(0)).id("id");
       else if (details.id("speciesId") != null) task.speciesId = details.id("speciesId");
-    } catch (Problem | OllamaClient.Failure error) {
+    } catch (Problem | AiClient.Failure error) {
       details.put("error", error.getMessage());
     } catch (RuntimeException error) {
       LOG.error("Recognition task {} failed during inference", task.id, error);

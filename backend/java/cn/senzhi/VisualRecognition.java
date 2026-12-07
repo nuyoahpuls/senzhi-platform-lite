@@ -1,7 +1,7 @@
 package cn.senzhi;
 
+import cn.senzhi.ai.AiClient;
 import cn.senzhi.ai.ImagePixels;
-import cn.senzhi.ai.OllamaClient;
 import cn.senzhi.ai.VisionPrompts;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
@@ -14,12 +14,12 @@ public class VisualRecognition {
   private final Store store;
   private final SpeciesNameResolver names;
   private final MediaService media;
-  private final OllamaClient client;
+  private final AiClient client;
 
   VisualRecognition(
       Store store,
       MediaService media,
-      OllamaClient client,
+      AiClient client,
       SpeciesNameResolver names) {
     this.names = names;
     this.store = store;
@@ -49,12 +49,13 @@ public class VisualRecognition {
           case "动植物识别" -> "动植物";
           default -> "动物";
         };
-    var messages = client.messages();
-    client.message(
-        messages, "user", count ? VisionPrompts.ANIMALS : VisionPrompts.species(group), pixels);
+    if (!client.visionReady()) {
+      return simulateVision(count, group);
+    }
     var reply =
-        client.completeVision(
-            messages,
+        client.askVisionJson(
+            count ? VisionPrompts.ANIMALS : VisionPrompts.species(group),
+            pixels,
             count ? VisionPrompts.COUNT : VisionPrompts.SPECIES,
             count ? 1400 : 440);
     Values result = new Values(reply.provenance());
@@ -77,8 +78,36 @@ public class VisualRecognition {
     }
   }
 
-  private static OllamaClient.Failure invalid() {
-    return new OllamaClient.Failure("视觉模型未返回完整的结构化结果，请重试或更换照片");
+  private Values simulateVision(boolean count, String group) {
+    Values result = Values.of(
+        "mode", "模拟结果",
+        "source", "本地图鉴模拟接口",
+        "evidence", "未配置视觉模型密钥，当前返回可重复验证的模拟结果");
+    if (count) {
+      var boxes = List.of(List.of(0.15, 0.25, 0.22, 0.35), List.of(0.52, 0.30, 0.20, 0.32));
+      result.put("boxes", boxes);
+      result.put("count", boxes.size());
+      return result;
+    }
+    String cat = "植物".equals(group) ? "植物" : "动物";
+    List<Item> species = store.mapper().list(
+        Actor.guest(), Values.of("kind", "species", "category", cat, "publicOnly", true), 2, 0);
+    var candidates = new ArrayList<Values>();
+    double[] scores = {0.88, 0.45};
+    for (int i = 0; i < species.size(); i++) {
+      Item s = species.get(i);
+      candidates.add(Values.of(
+          "id", s.id,
+          "name", s.title,
+          "latin", s.getDetails().str("latin"),
+          "score", scores[i]));
+    }
+    result.put("candidates", candidates);
+    return result;
+  }
+
+  private static AiClient.Failure invalid() {
+    return new AiClient.Failure("视觉模型未返回完整的结构化结果，请重试或更换照片");
   }
 
   private List<Values> candidates(JsonNode array, String group) {

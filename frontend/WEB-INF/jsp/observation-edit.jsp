@@ -6,7 +6,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>编辑个人观察</title>
-        <link rel="stylesheet" href="${applicationScope.uiBase}css/main.css">
+        <link rel="stylesheet" href="/css/main.css">
     </head>
     <body>
         <main class="paper">

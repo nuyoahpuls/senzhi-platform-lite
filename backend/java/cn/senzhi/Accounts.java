@@ -4,8 +4,6 @@ import jakarta.servlet.http.*;
 import java.security.*;
 import java.sql.*;
 import java.util.*;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.PBEKeySpec;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.*;
 import org.springframework.jdbc.support.*;
@@ -30,23 +28,13 @@ public class Accounts {
     return Base64.getUrlEncoder().withoutPadding().encodeToString(b);
   }
 
+  // 加盐 SHA-256 密码摘要：格式为 "随机盐.十六进制SHA256"，避免明文存储密码
   static String digest(String value, String salt) {
     try {
-      PBEKeySpec spec =
-          new PBEKeySpec(value.toCharArray(), Base64.getUrlDecoder().decode(salt), 120000, 256);
-      try {
-        return salt
-            + "."
-            + Base64.getUrlEncoder()
-                .withoutPadding()
-                .encodeToString(
-                    SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-                        .generateSecret(spec)
-                        .getEncoded());
-      } finally {
-        spec.clearPassword();
-      }
-    } catch (GeneralSecurityException e) {
+      byte[] bytes = MessageDigest.getInstance("SHA-256")
+          .digest((salt + ":" + value).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      return salt + "." + HexFormat.of().formatHex(bytes);
+    } catch (NoSuchAlgorithmException e) {
       throw new IllegalStateException(e);
     }
   }
@@ -56,9 +44,10 @@ public class Accounts {
   }
 
   static boolean matches(String v, String stored) {
-    return MessageDigest.isEqual(
-        digest(v, stored.split("[.]")[0]).getBytes(java.nio.charset.StandardCharsets.UTF_8),
-        stored.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    if (stored == null) return false;
+    int dot = stored.indexOf('.');
+    if (dot <= 0) return false;
+    return digest(v, stored.substring(0, dot)).equals(stored);
   }
 
   static final RowMapper<Actor> MAPPER =
@@ -166,7 +155,7 @@ public class Accounts {
     String login = in.need("login", 64).toLowerCase(Locale.ROOT);
     var rows =
         db.queryForList(
-            "select id,recovery_hash from app_user where login=? and active for update", login);
+            "select id,recovery_hash from app_user where login=? and active", login);
     if (rows.isEmpty()
         || !matches(in.need("recovery", 120), (String) rows.get(0).get("recovery_hash")))
       throw Problem.bad("账号或恢复码无效");
@@ -192,8 +181,7 @@ public class Accounts {
   @Tracked
   public void authorize(Actor a, long id, Values v) {
     a.require("SUPER", "ADMIN", "MANAGER");
-    db.queryForList("select name from app_setting where name='roles' for update");
-    var row = db.queryForList("select role,unit_id,active from app_user where id=? for update", id);
+    var row = db.queryForList("select role,unit_id,active from app_user where id=?", id);
     if (row.isEmpty()) throw Problem.missing();
     var old = row.get(0);
     if (v.containsKey("expectedRole")

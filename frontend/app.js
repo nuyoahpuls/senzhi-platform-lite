@@ -17,7 +17,6 @@ import { identify } from "./identify-view.js";
 import { chat } from "./chat-view.js";
 import { auditDesk } from "./admin-audit.js";
 import { home } from "./views/home.js";
-import { auth } from "./views/auth-page.js";
 import { workspace, profile } from "./views/account.js";
 const { html: h, ref, head, setRoot, api, go, url, toast, names } = U;
 const routeTemplates = {
@@ -64,8 +63,13 @@ async function render(event) {
     updateOverviewPage(q)
   )
     return;
-  const mark = U.tick(),
-    [part, arg] = path.split("/");
+  const [part, arg] = path.split("/");
+  if (part === "login" || part === "register" || part === "reset") {
+    const qs = new URLSearchParams(q).toString();
+    location.replace("/auth/" + part + (qs ? "?" + qs : ""));
+    return;
+  }
+  const mark = U.tick();
   let titles = {
     home: "平台首页",
     atlas: "物种图鉴",
@@ -113,11 +117,6 @@ async function render(event) {
         break;
       case "home":
         await home(mark);
-        break;
-      case "login":
-      case "register":
-      case "reset":
-        await auth(part, q, mark);
         break;
       case "workspace":
         workspace();

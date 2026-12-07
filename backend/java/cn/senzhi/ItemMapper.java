@@ -7,9 +7,6 @@ import org.apache.ibatis.annotations.*;
 public interface ItemMapper {
   Item one(long id);
 
-  @Select("select * from item where id=#{id} and not deleted for update")
-  Item lock(long id);
-
   void insert(Item row);
 
   void update(Item row);

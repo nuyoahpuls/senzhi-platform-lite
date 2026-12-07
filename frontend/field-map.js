@@ -1,6 +1,7 @@
 import { renderTemplate } from "./templates.js";
 import * as U from "./ui.js";
 import { mapView, locate } from "./maps.js";
+// 【页面：#fieldmap 野外作业地图】加载公开/授权作业区边界、GPS 定位与底图显示
 export async function fieldMap(q, mark) {
   const allowed = U.role("WORKER", "MANAGER", "SUPER");
   const work = allowed && q.space === "work";

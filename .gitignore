@@ -1,4 +1,4 @@
-# Local configuration, credentials and IDE files
+# Local configuration, API keys, credentials and IDE files
 .env
 .env.*
 *.pass
@@ -13,8 +13,11 @@ local.properties
 .local/
 /model-config/*.json
 !/model-config/*.example.json
-.runtime/
-# Local content, uploads, downloaded archives and model weights
+
+# Runtime binaries (FFmpeg etc.)
+/.runtime/
+
+# Local database, uploads, images, audio, basemaps and model weights
 /frontend/guide/
 /data/
 /database/
@@ -27,6 +30,7 @@ local.properties
 *.gguf
 *.onnx
 *.safetensors
+
 # Build output
 target/
 build/
@@ -37,19 +41,3 @@ build/
 __pycache__/
 *.pyc
 *.log
-
-# Redistributable clone-and-run demo files
-!/demo/windows/*.zip
-!/frontend/guide/
-!/data/
-/data/*
-!/data/uploads/
-!/database/
-!/database/atlas-images/*.zip
-!/android/senzhi-field.apk
-!/target/
-/target/*
-!/target/senzhi.war
-!/.runtime/
-/.runtime/*
-!/.runtime/bird-audio/

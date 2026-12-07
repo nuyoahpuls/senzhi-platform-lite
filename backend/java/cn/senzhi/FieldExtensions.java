@@ -20,6 +20,7 @@ public class FieldExtensions {
     this.field = field;
   }
 
+  /** 【页面：无人机任务设计点自动生成航线】POST /api/field/transects，校验不越出作业区后调用 SurveyRoutes */
   @PostMapping("/transects")
   Values transects(@RequestBody Values v, HttpServletRequest req) {
     Actor a = users.current(req);
@@ -32,6 +33,7 @@ public class FieldExtensions {
     return SurveyRoutes.design(v);
   }
 
+  /** 【页面：离线采集补传】POST /api/field/sync，先查 field_receipt 防重再写入观察或轨迹 */
   @Transactional
   @PostMapping("/sync")
   public Values sync(@RequestBody Values v, HttpServletRequest req) {
@@ -39,7 +41,6 @@ public class FieldExtensions {
     a.require("SUPER", "WORKER", "MANAGER");
     String token = v.need("clientId", 50);
     Problem.check(token.matches("[A-Za-z0-9-]{12,50}"), "补传编号无效");
-    store.db().queryForObject("select id from app_user where id=? for update", Long.class, a.id());
     String kind = v.need("kind", 20);
     Problem.check(Set.of("observation", "track").contains(kind), "未知补传类型");
     var done =
@@ -126,6 +127,7 @@ public class FieldExtensions {
     return Values.of("id", r.id, "duplicate", false);
   }
 
+  /** 【计划与实测点位/航线对照】计算实测轨迹总长、越界点数、平均偏离与最大偏离米数 */
   Values compare(Item task, List<List<Double>> path) {
     var d = task.getDetails();
     Polygon area = Geo.polygon(d.get("boundary"));

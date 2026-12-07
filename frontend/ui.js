@@ -160,16 +160,9 @@ export function toast(s, bad = false) {
   setTimeout(() => el.remove(), bad ? 8500 : 4400);
 }
 export function route() {
-  const accountPage = /^\/(login|register|reset)\.html$/.exec(
-    location.pathname,
-  );
   const hash =
       location.hash.slice(1) ||
-      (accountPage
-        ? accountPage[1] + location.search
-        : location.pathname === "/community"
-          ? "community"
-          : "home"),
+      (location.pathname === "/community" ? "community" : "home"),
     i = hash.indexOf("?");
   return {
     path: i < 0 ? hash : hash.slice(0, i),

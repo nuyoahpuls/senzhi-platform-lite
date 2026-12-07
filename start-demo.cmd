@@ -1,8 +1,6 @@
 @echo off
 setlocal
 pushd "%~dp0" || exit /b 1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\start-demo.ps1" %*
-set "result=%errorlevel%"
-if not "%result%"=="0" pause
+echo Starting Senzhi Platform on http://127.0.0.1:18690/ ...
+java -jar target\senzhi.war
 popd
-exit /b %result%

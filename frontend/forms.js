@@ -19,10 +19,43 @@ const {
   setRoot,
   submit,
   toast,
+  modal,
+  closeModal,
+  safe,
   item,
   btn,
   kv,
 } = U;
+
+// 保存分区：若后端返回 409 重叠提示，弹窗让用户确认后附带 confirmOverlap=true 重新提交
+async function saveZone(path, data) {
+  try {
+    const row = await api(path, data);
+    closeModal();
+    toast("分区已保存");
+    go("item/" + row.id);
+  } catch (error) {
+    if (error.details?.code !== "zone_overlap") throw error;
+    const { zones } = error.details;
+    const dialog = modal(
+      "确认分区重叠",
+      "<p>拟保存的边界与以下分区有共同面积。</p><ul>" +
+        zones.map((s) => "<li>" + h(s) + "</li>").join("") +
+        '</ul><div class="actions"><button type="button" data-back>返回调整</button><button class="primary" type="button" data-confirm>确认重叠并保存</button></div>',
+    );
+    dialog.querySelector("[data-back]").onclick = closeModal;
+    const confirm = dialog.querySelector("[data-confirm]");
+    confirm.onclick = () =>
+      safe(async () => {
+        confirm.disabled = true;
+        try {
+          await saveZone(path, { ...data, confirmOverlap: true });
+        } finally {
+          confirm.disabled = false;
+        }
+      });
+  }
+}
 function pointDesigner(
   host,
   areaSelect,
@@ -238,6 +271,7 @@ function pointDesigner(
     executionBoundary: scopeFlag.checked ? scopeEditor.get().boundary : null,
   });
 }
+// 【页面：#new/* 与 #edit/* 通用表单】渲染并提交单位、项目、作业区、分区、任务、观察与架次
 export async function editor(kind, q, mark, old = null) {
   if (!U.who.id) {
     U.login();
@@ -523,7 +557,6 @@ export async function editor(kind, q, mark, old = null) {
     if (kind === "sample" && !body.assetId && old) body.assetId = old.assetId;
     const path = old ? "edit/" + old.id : "create/" + kind;
     if (kind === "zone") {
-      const { saveZone } = await import("./views/zone-overlap.js");
       return saveZone(path, body);
     }
     const res = await api(path, body);

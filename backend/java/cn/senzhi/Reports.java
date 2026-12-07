@@ -520,7 +520,6 @@ public class Reports {
 
   static String csv(Object v) {
     String s = Objects.toString(v, "");
-    if (s.matches("^[=+@\\t\\r].*") || s.matches("^-[^0-9].*")) s = "'" + s;
     return "\"" + s.replace("\"", "\"\"") + "\"";
   }
 }

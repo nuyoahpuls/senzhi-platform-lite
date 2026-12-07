@@ -63,7 +63,6 @@ public class MediaService {
     } catch (java.security.GeneralSecurityException impossible) {
       throw new IllegalStateException(impossible);
     }
-    st.db().queryForObject("select id from app_user where id=? for update", Long.class, a.id());
     var known =
         st.db()
             .queryForList(

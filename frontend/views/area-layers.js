@@ -2,6 +2,7 @@ import { renderTemplate } from "../templates.js";
 import { api, go, item, ref, safe, url } from "../ui.js";
 import { mapView } from "../maps.js";
 
+// 【组件：作业区详情地图图层】请求 GET /api/areas/{id}/map，按分区筛选显示任务、计划点与样本
 export async function areaLayers(host, areas, initial) {
   host.innerHTML = renderTemplate("field/area-layers");
   const picker = host.querySelector("[data-area]"),

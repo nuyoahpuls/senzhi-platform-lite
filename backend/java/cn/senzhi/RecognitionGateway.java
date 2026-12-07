@@ -1,6 +1,6 @@
 package cn.senzhi;
 
-import cn.senzhi.ai.OllamaClient.Failure;
+import cn.senzhi.ai.AiClient.Failure;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.net.URI;

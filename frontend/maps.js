@@ -2,7 +2,7 @@ import { renderTemplate } from "./templates.js";
 import { basemap, drawGeography } from "./basemap.js";
 import { html, btn, toast, icon } from "./ui.js";
 const NS = "http://www.w3.org/2000/svg";
-// Same WGS84 great-circle distance and earth radius as Geo.distance on the server.
+// 【工具函数】计算当前定位到所选计划点的地球大圆距离（米），与后端 Geo.distance 一致
 export function pointDistance(points, id, fix) {
   const point = points.find((p) => String(p.id) === String(id));
   if (!point) return "请选择计划点";

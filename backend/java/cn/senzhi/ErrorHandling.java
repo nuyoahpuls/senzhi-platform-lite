@@ -10,20 +10,11 @@ public class ErrorHandling {
   @ExceptionHandler(ZoneOverlap.class)
   ResponseEntity<?> overlap(ZoneOverlap e) {
     return ResponseEntity.status(409)
-        .body(
-            Values.of(
-                "code",
-                "zone_overlap",
-                "error",
-                e.getMessage(),
-                "zones",
-                e.names,
-                "confirmation",
-                e.confirmation));
+        .body(Values.of("code", "zone_overlap", "error", e.getMessage(), "zones", e.names));
   }
 
-  @ExceptionHandler(cn.senzhi.ai.OllamaClient.Failure.class)
-  ResponseEntity<?> inferenceUnavailable(cn.senzhi.ai.OllamaClient.Failure error) {
+  @ExceptionHandler(cn.senzhi.ai.AiClient.Failure.class)
+  ResponseEntity<?> inferenceUnavailable(cn.senzhi.ai.AiClient.Failure error) {
     return ResponseEntity.status(503).body(Values.of("error", error.getMessage()));
   }
 
