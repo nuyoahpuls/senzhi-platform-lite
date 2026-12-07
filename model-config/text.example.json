@@ -1,0 +1,22 @@
+{
+  "active": "DeepSeek 官方",
+  "providers": {
+    "我的供应商": {
+      "protocol": "chat-completions",
+      "url": "",
+      "model": "",
+      "apiKey": ""
+    },
+    "DeepSeek 官方": {
+      "protocol": "chat-completions",
+      "url": "https://api.deepseek.com/chat/completions",
+      "model": "deepseek-flash",
+      "apiKey": "",
+      "options": {
+        "thinking": {
+          "type": "disabled"
+        }
+      }
+    }
+  }
+}

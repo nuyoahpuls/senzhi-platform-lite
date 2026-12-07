@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.senzhi.ItemMapper">
+  <sql id="joins">
+    FROM item i
+    LEFT JOIN app_user u ON u.id = i.owner_id
+    LEFT JOIN app_user ass ON ass.id = i.assignee_id
+    LEFT JOIN item sp ON sp.id = i.species_id
+    LEFT JOIN item ar ON ar.id = i.area_id
+  </sql>
+
+  <sql id="columns">
+    i.*, u.name owner_name, ass.name assignee_name, sp.title species_name, ar.title area_name
+  </sql>
+
+  <sql id="visible">
+    (
+      (i.public_view AND (
+        i.kind &lt;&gt; 'comment' OR EXISTS (
+          SELECT 1 FROM item pp
+          WHERE pp.id = i.parent_id AND pp.public_view AND NOT pp.deleted
+        )
+      ))
+      OR (
+        i.owner_id = #{a.id}
+        AND i.kind NOT IN ('project', 'area', 'zone', 'plan', 'task', 'point', 'flight', 'track', 'exception')
+        AND (i.task_id IS NULL OR (#{a.role} IN ('MANAGER', 'WORKER') AND i.unit_id = #{a.unitId}))
+      )
+      OR (
+        i.assignee_id = #{a.id} AND (
+          (i.kind IN ('question', 'review') AND #{a.role} = 'EXPERT')
+          OR (i.kind = 'task' AND #{a.role} = 'WORKER' AND i.unit_id = #{a.unitId})
+        )
+      )
+      OR (
+        i.kind = 'observation' AND #{a.role} = 'EXPERT' AND EXISTS (
+          SELECT 1 FROM item vr
+          WHERE vr.kind IN ('review', 'question') AND vr.parent_id = i.id
+            AND vr.assignee_id = #{a.id} AND NOT vr.deleted
+        )
+      )
+      OR #{a.role} = 'SUPER'
+      OR (
+        #{a.role} = 'ADMIN' AND i.kind IN (
+          'post', 'report', 'expertApplication', 'suggestion', 'unit', 'article', 'species',
+          'taxon', 'relation', 'question', 'review', 'sample', 'setting', 'comment'
+        )
+      )
+      OR (
+        #{a.role} IN ('MANAGER', 'WORKER') AND i.unit_id = #{a.unitId} AND (
+          i.kind IN ('unit', 'area', 'zone', 'project')
+          OR (#{a.role} = 'MANAGER' AND i.kind IN (
+            'task', 'plan', 'point', 'observation', 'sample', 'exception', 'flight', 'track'
+          ))
+          OR EXISTS (
+            SELECT 1 FROM item t
+            WHERE t.id = i.task_id AND t.assignee_id = #{a.id} AND NOT t.deleted
+          )
+        )
+      )
+      OR (
+        i.kind IN ('reply', 'comment', 'message', 'plan', 'point', 'flight', 'exception') AND EXISTS (
+          SELECT 1 FROM item p
+          WHERE p.id = i.parent_id AND NOT p.deleted AND (
+            p.public_view
+            OR (p.owner_id = #{a.id} AND p.kind NOT IN ('task', 'plan'))
+            OR (p.assignee_id = #{a.id} AND (
+              (p.kind IN ('question', 'review') AND #{a.role} = 'EXPERT')
+              OR (p.kind = 'task' AND #{a.role} = 'WORKER' AND p.unit_id = #{a.unitId})
+            ))
+            OR (#{a.role} = 'ADMIN' AND p.kind = 'question')
+          )
+        )
+      )
+    )
+  </sql>
+
+  <sql id="filter">
+    WHERE NOT i.deleted AND
+    <include refid="visible"/>
+    AND (i.kind &lt;&gt; 'comment'
+      OR #{a.role} IN('ADMIN', 'SUPER')
+      OR (i.public_view AND EXISTS (
+        SELECT 1
+        FROM item post
+        WHERE post.id = i.parent_id AND post.kind = 'post' AND post.state = '已发布' AND post.public_view AND NOT post.deleted)))
+    <if test="f.kind != null">AND i.kind = #{f.kind}</if>
+    <if test="f.kind == 'sample'">AND EXISTS (SELECT 1 FROM local_media lm WHERE lm.asset_id=i.asset_id)</if>
+    <if test="f.id != null">AND i.id = #{f.id}</if>
+    <if test="f.q != null">
+      AND (LOWER(i.title) LIKE CONCAT('%', LOWER(#{f.q}), '%')
+        OR LOWER(i.attrs) LIKE CONCAT('%', LOWER(#{f.q}), '%')
+        OR LOWER(i.body) LIKE CONCAT('%', LOWER(#{f.q}), '%'))
+    </if>
+    <if test="f.state != null">AND i.state = #{f.state}</if>
+    <if test="f.category != null">AND i.category = #{f.category}</if>
+    <if test="f.unitId != null">
+      AND (i.unit_id = #{f.unitId}
+        OR (i.kind = 'sample'
+            AND EXISTS (
+              SELECT 1
+              FROM sample_context sc
+              WHERE sc.sample_id = i.id AND sc.unit_id = #{f.unitId})))
+    </if>
+    <if test="f.areaId != null">
+      AND (i.area_id = #{f.areaId}
+        OR (i.kind = 'sample'
+            AND EXISTS (
+              SELECT 1
+              FROM sample_context sc
+              WHERE sc.sample_id = i.id AND sc.area_id = #{f.areaId})))
+    </if>
+    <if test="f.taskId != null">
+      AND (i.task_id = #{f.taskId}
+        OR (i.kind = 'sample'
+            AND EXISTS (
+              SELECT 1
+              FROM sample_context sc
+              WHERE sc.sample_id = i.id AND sc.task_id = #{f.taskId})))
+    </if>
+    <if test="f.parentId != null">AND i.parent_id = #{f.parentId}</if>
+    <if test="f.speciesId != null">AND i.species_id = #{f.speciesId}</if>
+    <if test="f.unknown == true">AND i.species_id IS NULL</if>
+    <if test="f.groupName != null">
+      AND (sp.category = #{f.groupName}
+        OR (i.kind = 'species' AND i.category = #{f.groupName}))
+    </if>
+    <if test="f.since != null">AND i.created_at &gt;= CAST(#{f.since} AS DATE)</if>
+    <if test="f.until != null">AND i.created_at &lt; DATEADD(DAY, 1, CAST(#{f.until} AS DATE))</if>
+    <if test="f.ownerId != null">AND i.owner_id = #{f.ownerId}</if>
+    <if test="f.mine == true">AND i.owner_id = #{a.id}</if>
+    <if test="f.publicOnly == true">AND i.public_view</if>
+    <if test="f.assigned == true">AND i.assignee_id = #{a.id}</if>
+    <if test="f.taxonIds != null">
+      AND i.parent_id IN
+      <foreach collection="f.taxonIds" item="n" open="(" separator="," close=")">#{n}</foreach>
+    </if>
+  </sql>
+
+  <select id="list" resultType="cn.senzhi.Item">
+    SELECT
+    <include refid="columns"/>
+    <include refid="joins"/>
+    <include refid="filter"/>
+    ORDER BY
+    <choose>
+      <when test="f.sort == 'name'">i.title ASC, i.id ASC</when>
+      <when test="f.sort == 'old'">i.id ASC</when>
+      <when test="f.sort == 'updated'">i.updated_at DESC, i.id DESC</when>
+      <otherwise>i.id DESC</otherwise>
+    </choose>
+    LIMIT #{limit}
+    OFFSET #{offset}
+  </select>
+
+  <select id="count" resultType="long">
+    SELECT COUNT(*)
+    <include refid="joins"/>
+    <include refid="filter"/>
+  </select>
+
+  <select id="one" resultType="cn.senzhi.Item">
+    SELECT
+    <include refid="columns"/>
+    <include refid="joins"/>
+    WHERE i.id = #{id} AND NOT i.deleted
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO item(
+      kind, title, body, state,
+      owner_id, unit_id, parent_id, area_id,
+      task_id, species_id, assignee_id, asset_id,
+      category, public_view, attrs, unique_key
+    )
+    VALUES (
+      #{kind}, #{title}, #{body}, #{state},
+      #{ownerId}, #{unitId}, #{parentId}, #{areaId},
+      #{taskId}, #{speciesId}, #{assigneeId}, #{assetId},
+      #{category}, #{publicView}, #{attrs}, #{uniqueKey}
+    )
+  </insert>
+
+  <update id="update">
+    UPDATE item
+    SET title = #{title},
+        body = #{body},
+        state = #{state},
+        unit_id = #{unitId},
+        parent_id = #{parentId},
+        area_id = #{areaId},
+        task_id = #{taskId},
+        species_id = #{speciesId},
+        assignee_id = #{assigneeId},
+        asset_id = #{assetId},
+        category = #{category},
+        public_view = #{publicView},
+        attrs = #{attrs},
+        unique_key = #{uniqueKey},
+        deleted = #{deleted},
+        version = version+1,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = #{id}
+  </update>
+
+  <resultMap id="ownerMap" type="cn.senzhi.CatalogLink" autoMapping="true">
+    <id property="id" column="id"/>
+    <association property="creator" javaType="cn.senzhi.CatalogLink$ActorSummary">
+      <id property="id" column="uid"/>
+      <result property="name" column="uname"/>
+    </association>
+  </resultMap>
+
+  <select id="withOwner" resultMap="ownerMap">
+    SELECT i.*, u.id uid, u.name uname
+    FROM item i
+    JOIN app_user u ON i.owner_id = u.id
+    WHERE i.id = #{id} AND NOT i.deleted
+  </select>
+
+  <select id="relations" resultType="cn.senzhi.Item">
+    SELECT *
+    FROM item
+    WHERE kind = 'relation' AND species_id = #{id} AND public_view AND NOT deleted
+    ORDER BY id
+  </select>
+
+  <resultMap id="relationMap" type="cn.senzhi.CatalogLink" extends="ownerMap">
+    <collection property="related" column="id" select="relations"/>
+  </resultMap>
+
+  <select id="relatedSpecies" resultMap="relationMap">
+    SELECT i.*, u.id uid, u.name uname
+    FROM item i
+    JOIN app_user u ON u.id = i.owner_id
+    WHERE i.id = #{id} AND i.kind = 'species' AND NOT i.deleted
+  </select>
+
+  <resultMap id="favoriteMap" type="cn.senzhi.CatalogLink" autoMapping="true">
+    <id property="id" column="id"/>
+    <association property="species" javaType="cn.senzhi.Item">
+      <id property="id" column="sid"/>
+      <result property="title" column="sname"/>
+      <result property="category" column="sgroup"/>
+    </association>
+  </resultMap>
+
+  <select id="favoritesWithSpecies" resultMap="favoriteMap">
+    SELECT f.*, s.id sid, s.title sname, s.category sgroup
+    FROM item f
+    JOIN item s ON s.id = f.species_id
+    WHERE f.kind = 'favorite' AND f.owner_id = #{id} AND NOT f.deleted AND NOT s.deleted
+  </select>
+
+  <resultMap id="roster" type="cn.senzhi.field.ProjectRoster">
+    <id property="id" column="project_id"/>
+    <collection property="members" ofType="cn.senzhi.field.ProjectRoster$Member" notNullColumn="user_id">
+      <id property="id" column="user_id"/>
+      <result property="name" column="member_name"/>
+    </collection>
+  </resultMap>
+
+  <select id="projectRoster" resultMap="roster">
+    SELECT p.id project_id, u.id user_id, u.name member_name
+    FROM item p
+    LEFT JOIN project_member m ON m.project_id = p.id
+    LEFT JOIN app_user u ON u.id = m.user_id
+    WHERE p.kind = 'project' AND p.id = #{id} AND NOT p.deleted
+    ORDER BY u.name, u.id
+  </select>
+</mapper>

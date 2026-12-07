@@ -1,0 +1,203 @@
+/* 登录、注册、找回密码。结构见 login.html、register.html 和 reset.html：左侧物种照片，右侧表单；窄屏只保留表单。 */
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - var(--header-h) - 140px);
+  padding: 24px 0;
+}
+.auth-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+  width: 100%;
+  max-width: 880px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+/* 左侧照片 */
+.auth-visual {
+  position: relative;
+  min-height: 520px;
+  margin: 0;
+  overflow: hidden;
+  background: #17382d;
+}
+.auth-visual img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 32% center;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.auth-visual img.ready {
+  opacity: 1;
+}
+.auth-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(10, 24, 18, 0.62), transparent 42%);
+  pointer-events: none;
+}
+.auth-visual figcaption {
+  position: absolute;
+  z-index: 1;
+  left: 24px;
+  right: 24px;
+  bottom: 20px;
+  color: #fff;
+}
+.auth-visual figcaption a {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+.auth-visual figcaption em {
+  margin-left: 8px;
+  color: rgba(255, 255, 255, 0.82);
+  font: italic 13px var(--latin);
+}
+.auth-visual figcaption small {
+  display: block;
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+}
+
+/* 右侧表单 */
+.auth-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px 44px;
+}
+.auth-heading h1 {
+  font-size: 22px;
+}
+.auth-heading p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+.auth-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 28px;
+}
+.auth-form .field > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.auth-form .field > span a {
+  font-size: 12px;
+  font-weight: 400;
+}
+.auth-form .field small {
+  margin-top: 4px;
+  color: var(--faint);
+  font-size: 12px;
+}
+.auth-form input:not([type="checkbox"]) {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.password-field {
+  position: relative;
+}
+.password-field input:not([type="checkbox"]) {
+  padding-right: 42px;
+}
+.password-field button {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  transform: translateY(-50%);
+}
+.password-field button:hover:not(:disabled) {
+  color: var(--pine);
+}
+.auth-submit {
+  width: 100%;
+  margin-top: 4px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.auth-switch {
+  margin-top: 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 注册成功后的恢复码 */
+.recovery {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid var(--warn-line);
+  border-radius: var(--radius);
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+}
+.recovery code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--warn-line);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--ink);
+  font: 15px var(--mono);
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+.recovery code button {
+  flex: none;
+  padding: 3px 10px;
+  font: 13px var(--sans);
+  letter-spacing: 0;
+}
+.recovery + .primary {
+  width: 100%;
+  margin-top: 16px;
+}
+
+@media (max-width: 760px) {
+  .auth-page {
+    min-height: 0;
+    padding: 8px 0;
+  }
+  .auth-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-visual {
+    display: none;
+  }
+  .auth-main {
+    padding: 28px 20px;
+  }
+}
+
+/* 表单内错误提示 */
+.form-error {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--danger-line);
+  border-radius: var(--radius);
+  background: var(--danger-tint);
+  color: var(--danger);
+  font-size: 13px;
+}

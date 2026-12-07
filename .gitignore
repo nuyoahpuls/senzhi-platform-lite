@@ -11,8 +11,11 @@ local.properties
 .vscode/
 *.iml
 .local/
+/model-config/*.json
+!/model-config/*.example.json
 .runtime/
 # Local content, uploads, downloaded archives and model weights
+/frontend/guide/
 /data/
 /database/
 /datasets/
@@ -34,3 +37,19 @@ build/
 __pycache__/
 *.pyc
 *.log
+
+# Redistributable clone-and-run demo files
+!/demo/windows/*.zip
+!/frontend/guide/
+!/data/
+/data/*
+!/data/uploads/
+!/database/
+!/database/atlas-images/*.zip
+!/android/senzhi-field.apk
+!/target/
+/target/*
+!/target/senzhi.war
+!/.runtime/
+/.runtime/*
+!/.runtime/bird-audio/

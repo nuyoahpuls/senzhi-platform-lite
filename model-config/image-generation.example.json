@@ -1,0 +1,11 @@
+{
+  "active": "",
+  "providers": {
+    "我的生图服务": {
+      "protocol": "images",
+      "url": "",
+      "model": "",
+      "apiKey": ""
+    }
+  }
+}

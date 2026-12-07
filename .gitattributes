@@ -4,3 +4,11 @@
 *.py text eol=lf
 *.sql text eol=lf
 *.md text eol=lf
+*.gz binary
+*.zip binary
+*.apk binary
+*.war binary
+*.exe binary
+*.bin binary
+data/uploads/** -text
+*.cmd text eol=crlf
