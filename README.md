@@ -1,18 +1,18 @@
-# 森知 · 野生动植物识别与知识服务平台（`senzhi-lite` 精简课设版）
+# 森知 · 野生动植物识别与知识服务平台（`senzhi-platform-lite` 精简课设版）
 
-`senzhi-lite` 是原项目 `main` 分支的**精简可读版**，严格保留原项目全部业务功能与前端页面样式，同时面向《Java Web 技术》课程设计进行了以下精简：
+本仓库（`main` 分支）是原项目 `senzhi-platform` 的**精简可读版**，严格保留原项目全部业务功能与前端页面样式，同时面向《Java Web 技术》课程设计进行了以下精简：
 
 - **纯 Java + JSP 传统 Web 流程**：登录 / 注册 / 找回密码改为 Spring MVC + JSP 表单提交（`AuthPageController.java` + `auth.jsp`）；个人观察手记改为纯原生 Servlet + JDBC + JSP 表格（`ObservationServlet.java` + `observations.jsp`）。
 - **纯 Java 直连大模型 API**：移除 Python FastAPI 与本地向量检索服务，改为 `AiClient.java` 直接调用兼容 OpenAI 协议的大模型接口；保留 FFmpeg 鸟声特征提取与识别。
 - **去除企业级冗余外壳**：移除 `start.js` / `sw.js` 离线服务壳、复杂数据库行锁、重叠区 UUID 令牌与多套部署脚本，保留自动无人机航线生成等全部核心算法并补充中文注释。
 
-> **说明**：为保持仓库轻量化并保护隐私，`senzhi-lite` 分支**仅包含源代码与配置模板**，**不包含**真实 API 密钥、H2 数据库文件、图鉴/引导图片、音频样本、底图及 FFmpeg 运行环境。拉取本分支后，请按下方说明从原项目（`main` 分支）复制所需数据文件即可运行。
+> **说明**：为保持仓库轻量化并保护隐私，本仓库**仅包含源代码与配置模板**，**不包含**真实 API 密钥、H2 数据库文件、图鉴/引导图片、音频样本、底图及 FFmpeg 运行环境。克隆本仓库后，请按下方说明从原项目复制所需数据文件即可运行。
 
 ---
 
 ## 一、需要从原项目复制的数据与素材
 
-假设你的原项目（`main` 分支）目录为 **`<原项目>`**（例如 `senzhi-platform`），当前 `senzhi-lite` 分支目录为 **`<lite项目>`**（例如 `senzhi-platform-lite`）。
+假设你的原项目目录为 **`<原项目>`**（例如 `senzhi-platform`），当前精简版目录为 **`<lite项目>`**（例如 `senzhi-platform-lite`）。
 
 请按以下对照表将原项目中的文件或文件夹**原样复制**到 `<lite项目>` 对应位置：
 
